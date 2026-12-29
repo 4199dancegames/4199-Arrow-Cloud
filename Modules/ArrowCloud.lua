@@ -681,11 +681,9 @@ local function hasAnyEligibleQrLoginPlayer()
   return false
 end
 
-local function hasAnyArrowCloudLink()
-  for player in ivalues(GAMESTATE:GetHumanPlayers()) do
-    if GetArrowCloudLink(player) then return true end
-  end
-  return false
+local function hasArrowCloudLink(player)
+  return GAMESTATE:IsHumanPlayer(player)
+    and (SL[ToEnumShortString(player)].ArrowCloudLink or GetArrowCloudLink(player) ~= nil)
 end
 
 local qrencode_device_login = nil
@@ -2814,8 +2812,12 @@ local function answerLinkQuestion(self, event)
 
   local btn = event.GameButton
   if btn == "MenuLeft" or btn == "MenuRight" or btn == "Left" or btn == "Right" then
-    side.linkYes = (btn == "MenuLeft" or btn == "Left")
-    self:queuecommand("RefreshVisuals")
+    local yes = (btn == "MenuLeft" or btn == "Left")
+    if yes ~= side.linkYes then
+      side.linkYes = yes
+      self:GetChild("ACLoginModal"):GetChild("ChangeSound"):play()
+      self:playcommand("RefreshVisuals")
+    end
   elseif btn == "Start" or btn == "Back" or btn == "Select" then
     -- Avoid answering by accident with a press meant for something else.
     if GetTimeSinceStart() - side.askedAt < 0.5 then return true end
@@ -2837,7 +2839,7 @@ local function answerLinkQuestion(self, event)
       side.message = "Logged in"
     end
     self:playcommand("AssessCompletion")
-    self:queuecommand("RefreshVisuals")
+    self:playcommand("RefreshVisuals")
     local modal = self:GetChild("ACLoginModal")
     local sound = modal and modal:GetChild("StartSound")
     if sound then sound:play() end
@@ -2986,6 +2988,10 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
     for player in ivalues(PlayerNumber) do
       SCREENMAN:set_input_redirected(player, true)
     end
+    -- Stop the wheel in case a direction is held; the engine won't see it being released.
+    local top = SCREENMAN:GetTopScreen()
+    local wheel = top and top.GetMusicWheel and top:GetMusicWheel()
+    if wheel then wheel:Move(0) end
   end,
   DirectInputToEngineCommand = function(self)
     for player in ivalues(PlayerNumber) do
@@ -3023,18 +3029,19 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
         local screen = SCREENMAN:GetTopScreen()
         if not screen or screen:GetName() ~= "ScreenSelectMusic" then return end
         local ov = screen:GetChild("Overlay")
+        -- Close the sort menu now rather than queueing it, so that it doesn't give input back
+        -- to the engine after the login screen has taken it.
         if ov then
-          ov:queuecommand("DirectInputToEngine")
+          ov:playcommand("DirectInputToEngine")
         end
         MESSAGEMAN:Broadcast("ACDeviceLoginOpen")
       end
     end
 
-    if not sortmenu.custom_functions["ACUnlink"] then
-      sortmenu.custom_functions["ACUnlink"] = function(event)
-        local player = event.PlayerNumber
-        local pn = ToEnumShortString(player)
-        if GAMESTATE:IsHumanPlayer(player) and GetArrowCloudLink(player) then
+    for player in ivalues(PlayerNumber) do
+      local pn = ToEnumShortString(player)
+      sortmenu.custom_functions["ACUnlink" .. pn] = function(event)
+        if hasArrowCloudLink(player) then
           RemoveArrowCloudLink(player)
           SM(pn .. ": Arrow Cloud is no longer linked to your GrooveStats login.")
           MESSAGEMAN:Broadcast("ChartParsed")
@@ -3078,11 +3085,16 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
         table.insert(sortmenu.wheel_options, loginOption)
       end
 
-      -- Put Unlink right after the login option.
+      -- Put the Unlink options right after the login option.
       if existingIndex == nil then
         for i, option in ipairs(sortmenu.wheel_options) do
           if option == loginOption then
-            table.insert(sortmenu.wheel_options, i + 1, { { "ArrowCloud", "ACUnlink" }, hasAnyArrowCloudLink })
+            for n, player in ipairs({ PLAYER_1, PLAYER_2 }) do
+              table.insert(sortmenu.wheel_options, i + n, {
+                { "ArrowCloud", "ACUnlink" .. ToEnumShortString(player) },
+                function() return hasArrowCloudLink(player) end
+              })
+            end
             break
           end
         end
@@ -3122,8 +3134,10 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       end
     end
 
-    self:queuecommand("RefreshVisuals")
-    self:queuecommand("FinalizeOpen")
+    -- Don't queue these: they'd wait for Tick's sleep, and until then the engine would still
+    -- get button presses (and then miss their release, leaving the wheel spinning).
+    self:playcommand("FinalizeOpen")
+    self:playcommand("RefreshVisuals")
   end,
   FinalizeOpenCommand = function(self)
     if not self.modalOpen then
@@ -3430,6 +3444,11 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
     InitCommand = function(self) self:visible(false) end,
     LoadActor(THEME:GetPathS("Common", "start")) .. {
       Name = "StartSound",
+      IsAction = true,
+      SupportPan = false,
+    },
+    LoadActor(THEME:GetPathS("ScreenSelectMaster", "change")) .. {
+      Name = "ChangeSound",
       IsAction = true,
       SupportPan = false,
     },

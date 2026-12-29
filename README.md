@@ -20,7 +20,7 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
  * Arrow Cloud accounts can be linked to GrooveStats accounts
     * After logging in to Arrow Cloud, players who scanned the GrooveStats QR code are asked whether to link the two
     * From then on, logging in to GrooveStats on this machine logs them in to Arrow Cloud too
-    * **Unlink** in the sort menu forgets the link and logs the player out
+    * **Unlink P1** and **Unlink P2** in the sort menu forget that player's link and log them out
     * An Arrow Cloud key on a USB or local profile is used instead of the link
     * Links are kept in `Save/ArrowCloudLinks.json`. The Arrow Cloud keys in it are readable, so don't share that file
  * The play mode screen moves on when the menu timer runs out, instead of getting stuck

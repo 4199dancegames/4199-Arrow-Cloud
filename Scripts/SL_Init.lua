@@ -148,6 +148,9 @@ local PlayerDefaults = {
 			self.GrooveStatsUsername = ""
 			-- Whether or not the player is playing on pad.
 			self.IsPadPlayer = false
+			-- Details from ScreenGrooveStatsLogin if the player logged in there during
+			-- this game, or nil.  See RestoreQRLogin() in SL-PlayerProfiles.lua.
+			self.QRLogin = nil
 			-- ArrowCloud API key (loaded from ArrowCloud.ini per profile)
 			self.ArrowCloudApiKey = ""
 			self.Favorites = {}
@@ -525,6 +528,10 @@ SL = {
 		-- Whether we're connected to the internet or not.
 		-- Determined once on boot in ScreenSystemLayer.
 		IsConnected = false,
+
+		-- When the pending newSession request was sent, or nil if none is pending.
+		-- ScreenStartGame uses this to give GrooveStats a moment to reply.
+		SessionRequestTime = nil,
 
 		-- Available GrooveStats services. Subject to change while
 		-- StepMania is running.

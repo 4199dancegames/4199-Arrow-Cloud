@@ -7,6 +7,7 @@ local ResetGrooveStatsSettings = function(pn)
   SL[pn].ApiKey = ""
   SL[pn].GrooveStatsUsername = ""
   SL[pn].IsPadPlayer = false
+  SL[pn].QRLogin = nil
 end
 
 ws = NETWORK:WebSocket{
@@ -45,6 +46,13 @@ ws = NETWORK:WebSocket{
           SL[pn].GrooveStatsUsername = username
           -- If they're QR code logging in, let's assume they're a pad player.
           SL[pn].IsPadPlayer = true
+          -- Local and USB profiles can load after this screen, which resets SL[pn].
+          -- Remember the login so that LoadProfileCustom() can put it back.
+          SL[pn].QRLogin = {
+            ApiKey = apiKey,
+            Username = username,
+            PlayerOptions = data.playerOptions,
+          }
           MESSAGEMAN:Broadcast("SetCreditsText", {pn=pn, username=username})
           MESSAGEMAN:Broadcast("HideQr", {pn=pn, username=username})
         end
@@ -53,23 +61,88 @@ ws = NETWORK:WebSocket{
   end,
 }
 
+local finished = false
+-- When each player's QR code appeared.  Start is ignored briefly after that, so that a
+-- double press on the title screen (or while joining here) doesn't skip the code.
+local shown_at = {}
+local min_time_shown = 1
+
+local Finish = function()
+  local screen = SCREENMAN:GetTopScreen()
+  if finished or screen:IsTransitioning() then return end
+  finished = true
+  screen:StartTransitioningScreen("SM_GoToNextScreen")
+end
+
+-- Whether someone could join now, using the same rules as ScreenSelectProfile.
+local CanJoin = function()
+  local style = ThemePrefs.Get("PreferredStyle")
+  -- PreferredStyle only applies outside of Pay mode; see SL-Branches.lua
+  if GAMESTATE:GetCoinMode() ~= "CoinMode_Pay" and (style == "single" or style == "double") then
+    return false
+  end
+  return GAMESTATE:EnoughCreditsToJoin()
+end
+
+local Join = function(player)
+  -- Get the cost first, since joining can change it.
+  local coins = GAMESTATE:GetCoinsNeededToJoin()
+  GAMESTATE:JoinPlayer(player)
+  if not GAMESTATE:IsHumanPlayer(player) then return false end
+  if coins > 0 then GAMESTATE:InsertCoin(-coins) end
+
+  shown_at[player] = GetTimeSinceStart()
+  -- Give the new player the full amount of time to scan their code.
+  -- (start it too, because it pauses itself on reaching 0)
+  if PREFSMAN:GetPreference("MenuTimer") then
+    SCREENMAN:GetTopScreen():GetChild("Timer"):SetSeconds(SL.Global.MenuTimer.ScreenGrooveStatsLogin):start()
+  end
+  return true
+end
+
 local InputHandler = function(event)
-	if not event.PlayerNumber or not event.button then return false end
+  if not event.PlayerNumber or not event.button then return false end
+  if event.type ~= "InputEventType_FirstPress" then return false end
+  if finished or SCREENMAN:GetTopScreen():IsTransitioning() then return false end
 
-	if event.type == "InputEventType_FirstPress" then
-		if event.GameButton == "Back" then
-			SCREENMAN:GetTopScreen():Cancel()
+  if event.GameButton == "Back" then
+    finished = true
+    SCREENMAN:GetTopScreen():Cancel()
 
-		elseif event.GameButton == "Start" then
-			SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToNextScreen")
-		end
-	end
+  elseif event.GameButton == "Start" then
+    local player = event.PlayerNumber
+    if not GAMESTATE:IsHumanPlayer(player) then
+      if CanJoin() and Join(player) then
+        MESSAGEMAN:Broadcast("QRLoginJoined")
+      else
+        MESSAGEMAN:Broadcast("QRLoginJoinRefused")
+      end
+    elseif shown_at[player] and GetTimeSinceStart() - shown_at[player] > min_time_shown then
+      Finish()
+    end
+  end
+  return false
 end
 
 local af = Def.ActorFrame{
   InitCommand=function(self) self:Center() end,
   OnCommand=function(self)
+    for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+      shown_at[player] = GetTimeSinceStart()
+    end
     SCREENMAN:GetTopScreen():AddInputCallback(InputHandler)
+    if PREFSMAN:GetPreference("MenuTimer") then
+      self:queuecommand("Listen")
+    end
+  end,
+  -- Move on when the MenuTimer runs out.
+  ListenCommand=function(self)
+    if finished then return end
+    if SCREENMAN:GetTopScreen():GetChild("Timer"):GetSeconds() <= 0 then
+      Finish()
+    else
+      self:sleep(0.25):queuecommand("Listen")
+    end
   end,
   CancelCommand=function(self)
     ResetGrooveStatsSettings("P1")
@@ -107,15 +180,31 @@ local af = Def.ActorFrame{
   },
 }
 
+af[#af+1] = LoadActor(THEME:GetPathS("Common", "start"))..{
+  IsAction=true,
+  QRLoginJoinedMessageCommand=function(self) self:play() end,
+}
+af[#af+1] = LoadActor(THEME:GetPathS("Common", "invalid"))..{
+  IsAction=true,
+  QRLoginJoinRefusedMessageCommand=function(self) self:play() end,
+}
+
 local boxWidth = 200
 local boxHeight = 200
 local border = 2
 
-for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+-- Make a box for both players, since the second one can join while we're here.
+for player in ivalues(PlayerNumber) do
   local pn = ToEnumShortString(player)
 
   local childAf = Def.ActorFrame{
-    InitCommand=function(self) self:x(200 * (player == PLAYER_1 and -1 or 1) ):y(15) end,
+    InitCommand=function(self)
+      self:x(200 * (player == PLAYER_1 and -1 or 1) ):y(15)
+      self:visible(GAMESTATE:IsHumanPlayer(player))
+    end,
+    PlayerJoinedMessageCommand=function(self, params)
+      if params.Player == player then self:visible(true) end
+    end,
 
     -- White box for the border
     Def.Quad {

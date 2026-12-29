@@ -319,6 +319,7 @@ LoadModules()
 -- through the menus.
 
 local NewSessionRequestProcessor = function(res, gsInfo)
+	SL.GrooveStats.SessionRequestTime = nil
 	if gsInfo == nil then return end
 	
 	local groovestats = gsInfo:GetChild("GrooveStats")
@@ -529,6 +530,7 @@ t[#t+1] = Def.ActorFrame{
 				SL.GrooveStats.GetScores = false
 				SL.GrooveStats.Leaderboard = false
 				SL.GrooveStats.AutoSubmit = false
+				SL.GrooveStats.SessionRequestTime = GetTimeSinceStart()
 				self:playcommand("MakeGrooveStatsRequest", {
 					endpoint="?action=newSession&chartHashVersion="..SL.GrooveStats.ChartHashVersion,
 					method="GET",

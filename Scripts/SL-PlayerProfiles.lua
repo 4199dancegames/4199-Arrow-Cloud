@@ -169,10 +169,27 @@ LoadGuest = function(player)
 end
 
 
+-- ScreenGrooveStatsLogin can come before the player's profile is loaded (e.g. in
+-- ScreenProfileLoad, or when a USB drive is detected late in ScreenSelectMusic).
+-- Loading a profile resets SL[pn], so use this to put the QR login back afterwards.
+-- It only lasts for the current game; it isn't written to the profile being loaded.
+-- The options from GrooveStats are only used if the profile has none of its own.
+local RestoreQRLogin = function(player, login, use_options)
+	local pn = ToEnumShortString(player)
+	SL[pn].QRLogin = login
+	SL[pn].ApiKey = login.ApiKey
+	SL[pn].GrooveStatsUsername = login.Username
+	SL[pn].IsPadPlayer = true
+	if use_options and login.PlayerOptions then
+		SetPlayerOptionsJsonFromGroovestats(player, login.PlayerOptions)
+	end
+end
+
+
 -- function assigned to "CustomLoadFunction" under [Profile] in metrics.ini
 LoadProfileCustom = function(profile, dir)
 	local path =  dir .. filename
-	local player, pn, filecontents
+	local player, pn, filecontents, qr_login
 
 	-- we've been passed a profile object as the variable "profile"
 	-- see if it matches against anything returned by PROFILEMAN:GetProfile(player)
@@ -187,6 +204,12 @@ LoadProfileCustom = function(profile, dir)
 	if pn then
 		-- Remember and persist stats about songs played across profile switches
 		local stages = SL[pn].Stages
+		-- Choosing a different profile mid-game is a deliberate change of player,
+		-- so don't carry the previous player's login over to it.
+		local screen = SCREENMAN:GetTopScreen()
+		if not (screen and screen:GetName() == "ScreenSelectProfile") then
+			qr_login = SL[pn].QRLogin
+		end
 
 		SL[pn]:initialize()
 		ParseGrooveStatsIni(player)
@@ -200,7 +223,7 @@ LoadProfileCustom = function(profile, dir)
 	end
 
 	if pn and FILEMAN:DoesFileExist(path) then
-		filecontents = IniFile.ReadFile(path)[theme_name]
+		filecontents = IniFile.ReadFile(path)[theme_name] or {}
 
 		-- for each key/value pair read in from the player's profile
 		for k,v in pairs(filecontents) do
@@ -243,6 +266,10 @@ LoadProfileCustom = function(profile, dir)
 		end
 	end
 
+	if pn and qr_login then
+		RestoreQRLogin(player, qr_login, filecontents == nil)
+	end
+
 	return true
 end
 
@@ -267,7 +294,11 @@ SaveProfileCustom = function(profile, dir)
 
 			IniFile.WriteFile( path, {[theme_name]=output} )
 
-			WriteGrooveStatsIni(player)
+			-- Don't replace the profile's own API key with one that was only used for this
+			-- game.  (ScreenGrooveStatsLogin saves it if the profile was loaded first.)
+			if not SL[pn].QRLogin then
+				WriteGrooveStatsIni(player)
+			end
 			WriteArrowCloudIni(player)
 			-- Write to the ITL file if we need to.
 			-- This is relevant for memory cards.

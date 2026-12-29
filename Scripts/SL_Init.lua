@@ -151,6 +151,9 @@ local PlayerDefaults = {
 			-- Details from ScreenGrooveStatsLogin if the player logged in there during
 			-- this game, or nil.  See RestoreQRLogin() in SL-PlayerProfiles.lua.
 			self.QRLogin = nil
+			-- Whether the loaded profile came with its own GrooveStats API key, and its own options.
+			self.HasOwnApiKey = false
+			self.HasOwnOptions = false
 			-- ArrowCloud API key (loaded from ArrowCloud.ini per profile)
 			self.ArrowCloudApiKey = ""
 			-- Whether that key came from this machine's saved links; see SL-ArrowCloudLinks.lua

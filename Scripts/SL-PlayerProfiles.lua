@@ -213,6 +213,7 @@ LoadProfileCustom = function(profile, dir)
 
 		SL[pn]:initialize()
 		ParseGrooveStatsIni(player)
+		SL[pn].HasOwnApiKey = SL[pn].ApiKey ~= ""
 		-- Load ArrowCloud API key (mirrors GrooveStats ini pattern)
 		if player then
 			ParseArrowCloudIni(player)
@@ -269,10 +270,42 @@ LoadProfileCustom = function(profile, dir)
 	if pn and qr_login then
 		RestoreQRLogin(player, qr_login, filecontents == nil)
 	end
+	if pn then SL[pn].HasOwnOptions = filecontents ~= nil end
 
 	if pn then ApplyArrowCloudLink(player) end
 
 	return true
+end
+
+-- The valid API key in a profile's GrooveStats.ini, or nil
+-- Don't use FILEMAN:DoesFileExist() here.  It uses a cached list of files, which can be out of
+-- date for something that was only just written to a USB.  Opening the file isn't affected.
+local ReadSavedKey = function(dir)
+	local file = RageFileUtil.CreateRageFile()
+	local key
+	if file:Open(dir .. "GrooveStats.ini", 1) then
+		key = ("\n" .. file:Read()):match("\n%s*ApiKey=([^\r\n]*)")
+		file:Close()
+	end
+	file:destroy()
+	return key and #key == 64 and key or nil
+end
+
+-- Save a GrooveStats QR login to the profile being saved, if the player asked for that on
+-- ScreenGrooveStatsLogin.  A key that's already there is never replaced.
+-- From then on the login counts as the profile's own, as if it had been there all along.
+local SaveQRLogin = function(player, dir)
+	local pn = ToEnumShortString(player)
+	if ReadSavedKey(dir) then
+		SL[pn].QRLogin.SaveToProfile = false
+		return
+	end
+	WriteGrooveStatsIni(player)
+	-- Read it back, so that we never claim that it was saved when it wasn't.
+	if ReadSavedKey(dir) == SL[pn].ApiKey then
+		SL[pn].HasOwnApiKey = true
+		SL[pn].QRLogin = nil
+	end
 end
 
 -- function assigned to "CustomSaveFunction" under [Profile] in metrics.ini
@@ -299,7 +332,16 @@ SaveProfileCustom = function(profile, dir)
 			-- Don't replace the profile's own API key with one that was only used for this
 			-- game.  (ScreenGrooveStatsLogin saves it if the profile was loaded first.)
 			if not SL[pn].QRLogin then
-				WriteGrooveStatsIni(player)
+				if SL[pn].ApiKey == "" and ReadSavedKey(dir) then
+					-- The profile is new, but someone had already put their key on the USB.
+					-- The engine doesn't load anything from new profiles, so use it from now on.
+					ParseGrooveStatsIni(player)
+					SL[pn].HasOwnApiKey = SL[pn].ApiKey ~= ""
+				else
+					WriteGrooveStatsIni(player)
+				end
+			elseif SL[pn].QRLogin.SaveToProfile then
+				SaveQRLogin(player, dir)
 			end
 			WriteArrowCloudIni(player)
 			-- Write to the ITL file if we need to.
@@ -436,6 +478,11 @@ WriteArrowCloudIni = function(player)
 	contents["ArrowCloud"] = contents["ArrowCloud"] or {}
 	-- A key from this machine's saved links doesn't belong in the player's profile.
 	if not SL[pn].ArrowCloudLink then
+		-- As with GrooveStats.ini, someone may have put their key on the USB before it had a
+		-- profile.  It hasn't been loaded then, so use it from now on instead of erasing it.
+		if SL[pn].ArrowCloudApiKey == "" then
+			SL[pn].ArrowCloudApiKey = tostring(contents["ArrowCloud"]["ApiKey"] or "")
+		end
 		contents["ArrowCloud"]["ApiKey"] = SL[pn].ArrowCloudApiKey
 	end
 	-- If theme code toggled the test flag in memory, persist it; otherwise preserve existing.

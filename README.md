@@ -12,6 +12,9 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
     * A second player can join on this screen if there are enough credits, and gets their own QR code
     * The login is kept when a local or USB profile loads after it
     * A quick double press of Start doesn't skip the code
+    * USB drives are read on this screen. Players whose USB has a GrooveStats key are logged in without scanning
+    * After scanning, players whose USB has no key are asked whether to save the login to it. An existing key is never replaced
+    * GrooveStats and Arrow Cloud keys that were put on a USB before it had a game profile are no longer erased
  * Arrow Cloud login works for guests
     * Players without a profile can use **Login / Re-link** in the sort menu (Left + Right at song select)
     * A guest's key is only kept in memory and is cleared when their game ends, so they scan once per game

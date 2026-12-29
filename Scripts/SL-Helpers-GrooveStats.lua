@@ -235,7 +235,7 @@ ParseGrooveStatsIni = function(player)
 		})
 	else
 		local contents = IniFile.ReadFile(path)
-		for k,v in pairs(contents["GrooveStats"]) do
+		for k,v in pairs(contents["GrooveStats"] or {}) do
 			if k == "ApiKey" then
 				if #v ~= 64 then
 					-- Print the error only if the ApiKey is non-empty.

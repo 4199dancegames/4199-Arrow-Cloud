@@ -1,3 +1,16 @@
+-- MusicWheel:HasSongs() only counts songs, so it's always false in course mode.
+local AnythingToPlay = function(wheel)
+	if not GAMESTATE:IsCourseMode() then return wheel:HasSongs() end
+
+	local steps_type = GAMESTATE:GetCurrentStyle():GetStepsType()
+	for course in ivalues(SONGMAN:GetAllCourses(PREFSMAN:GetPreference("AutogenGroupCourses"))) do
+		if course:GetCourseType() == "CourseType_Nonstop" and course:IsPlayableIn(steps_type) then
+			return true
+		end
+	end
+	return false
+end
+
 local af = Def.ActorFrame{
 	-- GameplayReloadCheck is a kludgy global variable used in ScreenGameplay in.lua to check
 	-- if ScreenGameplay is being entered "properly" or being reloaded by a scripted mod-chart.
@@ -15,6 +28,33 @@ local af = Def.ActorFrame{
 		-- the preselected music rate.
 		local songOptions = GAMESTATE:GetSongOptionsObject("ModsLevel_Preferred")
 		songOptions:MusicRate(SL.Global.ActiveModifiers.MusicRate)
+
+		self:queuecommand("CheckAnythingToPlay")
+	end,
+
+	-- The game crashes when the MenuTimer runs out here if there is nothing to select
+	-- (e.g. Marathon was chosen, but no courses are playable), so leave before then.
+	CheckAnythingToPlayCommand=function(self)
+		if PREFSMAN:GetPreference("EventMode") or GAMESTATE:GetCoinMode() == "CoinMode_Home" then
+			return
+		end
+
+		local screen = SCREENMAN:GetTopScreen()
+		local wheel = screen and screen.GetMusicWheel and screen:GetMusicWheel()
+
+		if not wheel then
+			self:sleep(0.1):queuecommand("CheckAnythingToPlay")
+			return
+		end
+
+		-- HasSongs() was added in ITGmania 1.4.0.
+		if not wheel.HasSongs or AnythingToPlay(wheel) then
+			return
+		end
+
+		-- If nothing has been played yet, this goes to the title screen.
+		screen:SetNextScreenName(Branch.SSMCancel())
+		screen:StartTransitioningScreen("SM_GoToNextScreen")
 	end,
 
 	PlayerProfileSetMessageCommand=function(self, params)

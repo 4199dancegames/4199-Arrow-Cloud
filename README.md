@@ -1,3 +1,23 @@
+# 4199 Arrow Cloud
+
+A modified version of the [Arrow Cloud](https://github.com/Arrow-Cloud/theme) theme for ITGmania, set up for a public arcade cabinet in coin mode. This is a personal build, not an official release, and isn't affiliated with Arrow Cloud.
+
+It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCloudTheme%2020261026.zip) from arrowcloud.dance and is tested on the ITGmania 1.4.0 beta. That build is newer than the source in Arrow Cloud's repo, so it has its own commit here. Our changes sit on top of it, at the top of the commit list.
+
+## Changes from Arrow Cloud
+
+ * GrooveStats QR login
+    * Appears on the first credit after starting the game
+    * Moves on when the menu timer runs out
+    * A second player can join on this screen if there are enough credits, and gets their own QR code
+    * The login is kept when a local or USB profile loads after it
+    * A quick double press of Start doesn't skip the code
+ * The play mode screen moves on when the menu timer runs out, instead of getting stuck
+ * Marathon mode returns to the title screen when no courses are installed, instead of crashing
+ * A profile whose settings file is missing this theme's section no longer causes an error
+
+Normal readme below.
+
 # Arrow Cloud Theme
 
 An ITGmania theme. This is a fork of a fork: [Simply Love](https://github.com/Simply-Love/Simply-Love-SM5) →

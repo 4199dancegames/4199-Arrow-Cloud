@@ -3370,13 +3370,22 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
 
       if side then
         if status then
-          if side.status == "already_linked" then
-            status:zoom(0.58):diffuse(0.2, 1, 0.2, 1):settext(pn .. ": ✔ Already Logged In")
+          -- (wrapwidthpixels and maxwidth are in unzoomed pixels; the panel is 266 wide)
+          if side.status == "already_linked" or side.status == "success" then
+            -- Finished: fill the middle of the panel, where the QR code was.
+            local linked = side.status == "already_linked"
+            status:y(18):zoom(1.4):wrapwidthpixels(170):maxwidth(175)
+            status:diffuse(linked and { 0.2, 1, 0.2, 1 } or { 1, 1, 1, 1 })
+            status:settext(linked and "✔ Already Logged In" or tostring(side.message or ""))
+          elseif side.status == "waiting" then
+            status:y(82):zoom(1.08):wrapwidthpixels(1000):maxwidth(235)
+            status:diffuse(1, 1, 1, 1):settext(tostring(side.message or ""))
           else
-            status:zoom(0.54):diffuse(1, 1, 1, 1):settext((pn .. ": ") .. tostring(side.message or ""))
+            status:y(78):zoom(0.54):wrapwidthpixels(1000):maxwidth(430)
+            status:diffuse(1, 1, 1, 1):settext((pn .. ": ") .. tostring(side.message or ""))
           end
         end
-        if code then code:settext(side.shortCode and ("Code: " .. side.shortCode) or "") end
+        if code then code:settext(side.status == "waiting" and side.shortCode and ("Code: " .. side.shortCode) or "") end
         if url then
           url:settext("")
         end

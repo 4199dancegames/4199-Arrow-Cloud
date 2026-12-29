@@ -43,6 +43,7 @@ BackgroundFilterValues = function()
 		Dark = 50,
 		Darker = 75,
 		Darkest = 95,
+		Darkestest = 100,
 	}
 end
 

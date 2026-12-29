@@ -27,6 +27,9 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
  * Song select starts a random song when the menu timer runs out on a pack, instead of getting stuck
  * Marathon mode returns to the title screen when no courses are installed, instead of crashing
  * A profile whose settings file is missing this theme's section no longer causes an error
+ * Modifiers menu
+    * **Background Filter** has named levels, like Simply Love: Off, Dark, Darker, Darkest and Darkestest (fully black)
+    * **NoteField Offset X** and **NoteField Offset Y** are on the advanced modifiers page
 
 Normal readme below.
 

@@ -140,7 +140,7 @@ local af = Def.ActorFrame{
             -- When a background filter or cover is used the bar doesn't need a
             -- background
             local opts = GAMESTATE:GetPlayerState(player):GetCurrentPlayerOptions()
-            if mods.BackgroundFilter ~= "Off" or opts:Cover() == 1 then
+            if mods.BackgroundFilter ~= 0 or opts:Cover() == 1 then
                 self:diffusealpha(0)
             end
         end

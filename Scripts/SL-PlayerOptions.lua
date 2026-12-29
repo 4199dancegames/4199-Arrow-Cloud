@@ -292,13 +292,29 @@ local Overrides = {
 		end
 	},
 	-------------------------------------------------------------------------
+	-- Stored as a number (how opaque the filter is), because that's what GrooveStats uses.
 	BackgroundFilter = {
-		Choices = function()
-			local first = 0
-			local last = 100
-			local step = 1
-			
-			return range(first,last,step)
+		Values = { "Off", "Dark", "Darker", "Darkest", "Darkestest" },
+		LoadSelections = function(self, list, pn)
+			-- Profiles can have any number from 0 to 100, so choose the closest one.
+			local current = tonumber(SL[ToEnumShortString(pn)].ActiveModifiers.BackgroundFilter) or 0
+			local alphas = BackgroundFilterValues()
+			local closest = 1
+			for i, name in ipairs(self.Values) do
+				if math.abs(alphas[name] - current) < math.abs(alphas[self.Values[closest]] - current) then
+					closest = i
+				end
+			end
+			list[closest] = true
+			return list
+		end,
+		SaveSelections = function(self, list, pn)
+			for i, name in ipairs(self.Values) do
+				if list[i] then
+					SL[ToEnumShortString(pn)].ActiveModifiers.BackgroundFilter = BackgroundFilterValues()[name]
+					break
+				end
+			end
 		end
 	},
 	-------------------------------------------------------------------------

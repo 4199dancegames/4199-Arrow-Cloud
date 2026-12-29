@@ -30,6 +30,7 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
  * Modifiers menu
     * **Background Filter** has named levels, like Simply Love: Off, Dark, Darker, Darkest and Darkestest (fully black)
     * **NoteField Offset X** and **NoteField Offset Y** are on the advanced modifiers page
+    * **Spacing** is on the uncommon modifiers page
 
 Normal readme below.
 

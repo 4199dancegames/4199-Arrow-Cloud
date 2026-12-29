@@ -12,6 +12,11 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
     * A second player can join on this screen if there are enough credits, and gets their own QR code
     * The login is kept when a local or USB profile loads after it
     * A quick double press of Start doesn't skip the code
+ * Arrow Cloud login works for guests
+    * Players without a profile can use **Login / Re-link** in the sort menu (Left + Right at song select)
+    * A guest's key is only kept in memory and is cleared when their game ends, so they scan once per game
+    * Players with a USB or local profile still have their key saved to it
+    * If the internet drops, a guest's unsent score is lost
  * The play mode screen moves on when the menu timer runs out, instead of getting stuck
  * Marathon mode returns to the title screen when no courses are installed, instead of crashing
  * A profile whose settings file is missing this theme's section no longer causes an error

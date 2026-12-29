@@ -416,7 +416,14 @@ local function ensureArrowCloudIniExists(player)
   return filePath
 end
 
+-- Guests have no profile to save a key to, so theirs is only kept in memory.
+-- SL[pn]:initialize() clears it at the title screen and whenever a profile loads.
 local function writeApiKey(player, apiKey)
+  if not getPlayerProfilePath(player) then
+    SL[ToEnumShortString(player)].ArrowCloudApiKey = apiKey or ""
+    return true
+  end
+
   local filePath = ensureArrowCloudIniExists(player)
   if not filePath then
     return false, "Profile path unavailable"
@@ -435,6 +442,12 @@ end
 
 -- Profile and API key management (returns table { apiKey, allowAutoplay })
 local function readApiKey(player)
+  if not getPlayerProfilePath(player) then
+    local guestKey = SL[ToEnumShortString(player)].ArrowCloudApiKey
+    if guestKey == "" then guestKey = nil end
+    return { apiKey = guestKey, allowAutoplay = false }
+  end
+
   local playerIndex = (player == PLAYER_1) and 0 or 1
   local profilePath = PROFILEMAN:GetProfileDir(playerIndex)
   local filePath = profilePath and (profilePath .. "ArrowCloud.ini") or nil
@@ -651,7 +664,6 @@ local function isEligibleQrLoginPlayer(player)
   return player ~= nil
     and GAMESTATE:IsHumanPlayer(player)
     and GAMESTATE:IsSideJoined(player)
-    and PROFILEMAN:IsPersistentProfile(player)
 end
 
 local function hasAnyEligibleQrLoginPlayer()

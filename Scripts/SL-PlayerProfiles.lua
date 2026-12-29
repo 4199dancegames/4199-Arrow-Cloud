@@ -371,7 +371,12 @@ ParseArrowCloudIni = function(player)
 		-- ApiKey
 		SL[pn].ArrowCloudApiKey = section["ApiKey"] or ""
 		-- Preserve/parse AllowAutoplay (default 0). Expose on SL for potential UI/debug.
-		SL[pn].ArrowCloudAllowAutoplay = (section["AllowAutoplay"] == "1")
+		-- tostring() is load-bearing: IniFile.StrToKeyVal runs every value through tonumber(),
+		-- so "AllowAutoplay=1" arrives here as the NUMBER 1, and `1 == "1"` is false in Lua.
+		-- Without this the flag always read as false and WriteArrowCloudIni below then wrote
+		-- "0" straight back, silently resetting it on every profile save. Modules/ArrowCloud.lua
+		-- already compares via tostring() for the same reason.
+		SL[pn].ArrowCloudAllowAutoplay = (tostring(section["AllowAutoplay"]) == "1")
 		-- Ensure keys exist when writing back (preserve any other unknown keys)
 		section["ApiKey"] = SL[pn].ArrowCloudApiKey
 		if section["AllowAutoplay"] == nil then section["AllowAutoplay"] = "0" end

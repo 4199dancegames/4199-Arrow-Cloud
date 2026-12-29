@@ -8,6 +8,10 @@ local ResetGrooveStatsSettings = function(pn)
   SL[pn].GrooveStatsUsername = ""
   SL[pn].IsPadPlayer = false
   SL[pn].QRLogin = nil
+  if SL[pn].ArrowCloudLink then
+    SL[pn].ArrowCloudApiKey = ""
+    SL[pn].ArrowCloudLink = false
+  end
 end
 
 ws = NETWORK:WebSocket{
@@ -53,6 +57,7 @@ ws = NETWORK:WebSocket{
             Username = username,
             PlayerOptions = data.playerOptions,
           }
+          ApplyArrowCloudLink(player)
           MESSAGEMAN:Broadcast("SetCreditsText", {pn=pn, username=username})
           MESSAGEMAN:Broadcast("HideQr", {pn=pn, username=username})
         end
@@ -226,7 +231,7 @@ for player in ivalues(PlayerNumber) do
       HideQrMessageCommand=function(self, params)
         if params.pn == pn then
           WriteGrooveStatsIni(player)
-          self:settext(params.username .. '\nLogged in!')
+          self:settext(params.username .. '\nLogged in!' .. (SL[pn].ArrowCloudLink and '\n\n+ Arrow Cloud' or ''))
         end
       end,
     },

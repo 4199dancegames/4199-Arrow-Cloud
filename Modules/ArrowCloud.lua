@@ -480,6 +480,12 @@ local function readApiKey(player)
     end
   end
 
+  -- If the profile has no key of its own, use the one this machine remembers (if any).
+  local sl = SL[ToEnumShortString(player)]
+  if (apiKey == nil or apiKey == "") and sl.ArrowCloudLink then
+    apiKey = sl.ArrowCloudApiKey
+  end
+
   return { apiKey = apiKey, allowAutoplay = allowAutoplay }
 end
 
@@ -671,6 +677,13 @@ local function hasAnyEligibleQrLoginPlayer()
     if isEligibleQrLoginPlayer(player) then
       return true
     end
+  end
+  return false
+end
+
+local function hasAnyArrowCloudLink()
+  for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+    if GetArrowCloudLink(player) then return true end
   end
   return false
 end
@@ -2731,6 +2744,107 @@ moduleRegistration["ScreenEvaluationNonstop"] = Def.ActorFrame {
   createACResultImageDialogActor("P2ACDialog", PLAYER_2)
 }
 
+-- Asks whether to remember the login for this player's GrooveStats account.  One per player.
+local function createLinkQuestion()
+  local function choice(name, text, x)
+    return Def.ActorFrame {
+      Name = name,
+      InitCommand = function(self) self:xy(x, 96) end,
+      Def.Quad {
+        Name = "Box",
+        InitCommand = function(self) self:zoomto(92, 28) end
+      },
+      LoadFont("Common Bold") .. {
+        Name = "Text",
+        InitCommand = function(self) self:zoom(0.5):settext(text) end
+      },
+      HighlightCommand = function(self, params)
+        self:GetChild("Box"):diffuse(params.on and { 1, 1, 1, 1 } or { 0.25, 0.25, 0.28, 1 })
+        self:GetChild("Text"):diffuse(params.on and { 0, 0, 0, 1 } or { 0.7, 0.7, 0.7, 1 })
+      end
+    }
+  end
+
+  return Def.ActorFrame {
+    Name = "LinkQuestion",
+    InitCommand = function(self) self:visible(false) end,
+    SetChoiceCommand = function(self, params)
+      self:GetChild("Yes"):playcommand("Highlight", { on = params.yes })
+      self:GetChild("No"):playcommand("Highlight", { on = not params.yes })
+    end,
+    LoadFont("Common Normal") .. {
+      InitCommand = function(self)
+        self:y(-58):zoom(0.82):wrapwidthpixels(300)
+        self:settext("Link this Arrow Cloud account to your GrooveStats login?")
+      end
+    },
+    LoadFont("Common Normal") .. {
+      InitCommand = function(self)
+        self:y(26):zoom(0.62):wrapwidthpixels(395):diffuse(0.8, 0.8, 0.8, 1)
+        self:settext("Each time you log in to your GrooveStats account on this machine, you will automatically be logged in to this Arrow Cloud account as well.")
+      end
+    },
+    choice("Yes", "YES", -56),
+    choice("No", "NO", 56)
+  }
+end
+
+-- Returns true if the event was used up by a link question.
+local function answerLinkQuestion(self, event)
+  local pn = event.PlayerNumber and ToEnumShortString(event.PlayerNumber)
+  local side = pn and self.sideStates[pn]
+
+  -- Ignore letting go of the button that answered the question.
+  if side and side.answeredWith and side.answeredWith == event.GameButton then
+    if event.type == "InputEventType_Release" then side.answeredWith = nil end
+    return true
+  end
+
+  local asking = false
+  for _, s in pairs(self.sideStates) do
+    if s.status == "ask_link" then asking = true end
+  end
+  if not asking then return false end
+
+  if not side or side.status ~= "ask_link" then
+    -- Don't let the other player close the question by pressing Start.
+    return event.GameButton == "Start"
+  end
+  if event.type ~= "InputEventType_FirstPress" then return true end
+
+  local btn = event.GameButton
+  if btn == "MenuLeft" or btn == "MenuRight" or btn == "Left" or btn == "Right" then
+    side.linkYes = (btn == "MenuLeft" or btn == "Left")
+    self:queuecommand("RefreshVisuals")
+  elseif btn == "Start" or btn == "Back" or btn == "Select" then
+    -- Avoid answering by accident with a press meant for something else.
+    if GetTimeSinceStart() - side.askedAt < 0.5 then return true end
+    side.answeredWith = btn
+    side.status = "success"
+    side.message = "Logged in for this game"
+    if btn == "Start" and side.linkYes then
+      if SaveArrowCloudLink(side.player, side.newKey) then
+        side.message = "Linked to your GrooveStats login"
+        -- Guests are now logged in through the link, so that Unlink logs them out.
+        if not getPlayerProfilePath(side.player) then
+          SL[pn].ArrowCloudLink = true
+          SL[pn].ArrowCloudLinkChecked = side.newKey
+        end
+      else
+        side.message = "Couldn't save the link"
+      end
+    elseif getPlayerProfilePath(side.player) then
+      side.message = "Logged in"
+    end
+    self:playcommand("AssessCompletion")
+    self:queuecommand("RefreshVisuals")
+    local modal = self:GetChild("ACLoginModal")
+    local sound = modal and modal:GetChild("StartSound")
+    if sound then sound:play() end
+  end
+  return true
+end
+
 moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
   InitCommand = function(self)
     self.modalOpen = false
@@ -2748,9 +2862,31 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
   end,
   ModuleCommand = function(self)
     self:playcommand("InstallSortMenuHook")
+    self:playcommand("CheckSavedLinks")
     self:playcommand("DirectInputToEngine")
     self:queuecommand("RefreshVisuals")
     self:queuecommand("Tick")
+  end,
+  -- Forget saved links that Arrow Cloud no longer accepts.  Only do so for a 401; anything
+  -- else could just be an outage.
+  CheckSavedLinksCommand = function(self)
+    for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+      local sl = SL[ToEnumShortString(player)]
+      local key = sl.ArrowCloudApiKey
+      if sl.ArrowCloudLink and sl.ArrowCloudLinkChecked ~= key then
+        requestAuthCheck(key, function(response, ok)
+          -- The player could have changed while waiting.
+          if not sl.ArrowCloudLink or sl.ArrowCloudApiKey ~= key then return end
+          if ok then
+            sl.ArrowCloudLinkChecked = key
+          elseif response and response.statusCode == 401 then
+            RemoveArrowCloudLink(player)
+            SM(ToEnumShortString(player) .. ": Your Arrow Cloud login has expired.\nUse Login / Re-link in the sort menu to log in again.")
+            MESSAGEMAN:Broadcast("ChartParsed")
+          end
+        end)
+      end
+    end
   end,
   DirectInputToModalHandlerCommand = function(self)
     local top = SCREENMAN:GetTopScreen()
@@ -2766,6 +2902,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       end
 
       if not event then return false end
+      if answerLinkQuestion(self, event) then return true end
 
       -- Some setups only surface release events here; treat any non-repeat as actionable.
       local gbtn = event.GameButton
@@ -2893,6 +3030,22 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       end
     end
 
+    if not sortmenu.custom_functions["ACUnlink"] then
+      sortmenu.custom_functions["ACUnlink"] = function(event)
+        local player = event.PlayerNumber
+        local pn = ToEnumShortString(player)
+        if GAMESTATE:IsHumanPlayer(player) and GetArrowCloudLink(player) then
+          RemoveArrowCloudLink(player)
+          SM(pn .. ": Arrow Cloud is no longer linked to your GrooveStats login.")
+          MESSAGEMAN:Broadcast("ChartParsed")
+        else
+          SM(pn .. ": You have no linked Arrow Cloud account.")
+        end
+        local ov = SCREENMAN:GetTopScreen():GetChild("Overlay")
+        if ov then ov:queuecommand("DirectInputToEngine") end
+      end
+    end
+
     if sortmenu.wheel_options then
       local existingIndex = nil
       local insertAfterIndex = nil
@@ -2923,6 +3076,16 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
         table.insert(sortmenu.wheel_options, insertAfterIndex + 1, loginOption)
       else
         table.insert(sortmenu.wheel_options, loginOption)
+      end
+
+      -- Put Unlink right after the login option.
+      if existingIndex == nil then
+        for i, option in ipairs(sortmenu.wheel_options) do
+          if option == loginOption then
+            table.insert(sortmenu.wheel_options, i + 1, { { "ArrowCloud", "ACUnlink" }, hasAnyArrowCloudLink })
+            break
+          end
+        end
       end
     end
   end,
@@ -3008,6 +3171,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
             else
               local code = response and response.statusCode or nil
               local err = response and response.error and ToEnumShortString(response.error) or nil
+              if code == 401 and SL[pn].ArrowCloudLink then RemoveArrowCloudLink(side.player) end
               if code == 401 or code == 403 then
                 side.status = "needs_login"
                 side.message = "Key invalid, login required"
@@ -3146,6 +3310,14 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
                     ParseArrowCloudIni(side.player)
                   end
                   MESSAGEMAN:Broadcast("ChartParsed")
+                  -- Offer to remember it for players who scanned the GrooveStats QR code.
+                  -- If their GrooveStats key is in a profile, so is this one.
+                  if SL[pn].QRLogin and SL[pn].ApiKey ~= "" then
+                    side.status = "ask_link"
+                    side.newKey = tostring(body.apiKey)
+                    side.linkYes = true
+                    side.askedAt = GetTimeSinceStart()
+                  end
                 else
                   side.status = "failure"
                   side.message = "Write failed: " .. tostring(reason or "unknown")
@@ -3177,7 +3349,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
     local hasPending = false
     for _, pn in ipairs(self.activeSides) do
       local side = self.sideStates[pn]
-      if side and (side.status == "checking" or side.status == "needs_login" or side.status == "starting" or side.status == "waiting") then
+      if side and (side.status == "checking" or side.status == "needs_login" or side.status == "starting" or side.status == "waiting" or side.status == "ask_link") then
         hasPending = true
         break
       end
@@ -3210,6 +3382,15 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       local status = panel and panel:GetChild("Status") or nil
       local code = panel and panel:GetChild("Code") or nil
       local url = panel and panel:GetChild("Url") or nil
+
+      local question = panel and panel:GetChild("LinkQuestion") or nil
+      local asking = side ~= nil and side.status == "ask_link"
+      if question then
+        question:visible(asking)
+        if asking then question:playcommand("SetChoice", { yes = side.linkYes }) end
+      end
+      if status then status:visible(not asking) end
+      if code then code:visible(not asking) end
 
       if side then
         if status then
@@ -3360,7 +3541,8 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       LoadFont("Common Normal") .. {
         Name = "Url",
         InitCommand = function(self) self:xy(0, 122):zoom(0.35):maxwidth(620):settext("") end
-      }
+      },
+      createLinkQuestion()
     },
 
     Def.ActorFrame {
@@ -3450,7 +3632,8 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       LoadFont("Common Normal") .. {
         Name = "Url",
         InitCommand = function(self) self:xy(0, 122):zoom(0.35):maxwidth(620):settext("") end
-      }
+      },
+      createLinkQuestion()
     },
 
     Def.ActorFrame {

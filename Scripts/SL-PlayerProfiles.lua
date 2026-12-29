@@ -270,6 +270,8 @@ LoadProfileCustom = function(profile, dir)
 		RestoreQRLogin(player, qr_login, filecontents == nil)
 	end
 
+	if pn then ApplyArrowCloudLink(player) end
+
 	return true
 end
 
@@ -432,7 +434,10 @@ WriteArrowCloudIni = function(player)
 		contents = IniFile.ReadFile(path) or {}
 	end
 	contents["ArrowCloud"] = contents["ArrowCloud"] or {}
-	contents["ArrowCloud"]["ApiKey"] = SL[pn].ArrowCloudApiKey
+	-- A key from this machine's saved links doesn't belong in the player's profile.
+	if not SL[pn].ArrowCloudLink then
+		contents["ArrowCloud"]["ApiKey"] = SL[pn].ArrowCloudApiKey
+	end
 	-- If theme code toggled the test flag in memory, persist it; otherwise preserve existing.
 	if SL[pn].ArrowCloudAllowAutoplay ~= nil then
 		contents["ArrowCloud"]["AllowAutoplay"] = SL[pn].ArrowCloudAllowAutoplay and "1" or "0"

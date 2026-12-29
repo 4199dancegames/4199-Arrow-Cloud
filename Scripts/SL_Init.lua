@@ -153,6 +153,9 @@ local PlayerDefaults = {
 			self.QRLogin = nil
 			-- ArrowCloud API key (loaded from ArrowCloud.ini per profile)
 			self.ArrowCloudApiKey = ""
+			-- Whether that key came from this machine's saved links; see SL-ArrowCloudLinks.lua
+			self.ArrowCloudLink = false
+			self.ArrowCloudLinkChecked = nil
 			self.Favorites = {}
 		end
 	}

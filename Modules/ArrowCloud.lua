@@ -2906,16 +2906,11 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
       if not event then return false end
       if answerLinkQuestion(self, event) then return true end
 
-      -- Some setups only surface release events here; treat any non-repeat as actionable.
+      -- Ignore releases, or letting go of the Start press that opened this would close it.
+      if event.type ~= "InputEventType_FirstPress" then return false end
+
       local gbtn = event.GameButton
       local rawButton = event.DeviceInput and event.DeviceInput.button or ""
-      local eventType = tostring(event.type)
-      if eventType ~= "InputEventType_Repeat" then
-        -- continue
-      else
-        return false
-      end
-
       local actionKey = tostring(gbtn ~= nil and gbtn or rawButton)
       local now = GetTimeSinceStart()
 
@@ -2930,35 +2925,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
 
       if gbtn == "Start" then
         self.lastHandledInputAt[actionKey] = now
-        if self.flowDone then
-          self:playcommand("Leave", { sound = "Start" })
-          return true
-        end
-
-        -- Retry failed/unknown sides without touching already linked/success sides.
-        local needsRetry = false
-        for _, pn in ipairs(self.activeSides) do
-          local state = self.sideStates[pn]
-          if state and (state.status == "failure" or state.status == "unknown") then
-            state.status = "checking"
-            state.message = "Retrying key check..."
-            state.showQr = false
-            state.starting = false
-            state.polling = false
-            state.backoffIndex = 1
-            needsRetry = true
-          end
-        end
-        if needsRetry then
-          self.flowDone = false
-          local modal = self:GetChild("ACLoginModal")
-          local startSound = modal and modal:GetChild("StartSound") or nil
-          if startSound then startSound:play() end
-          self:playcommand("RunAuthChecks")
-          self:queuecommand("RefreshVisuals")
-        else
-          self:playcommand("Leave", { sound = "Start" })
-        end
+        self:playcommand("Leave", { sound = "Start" })
         return true
       end
 
@@ -3028,13 +2995,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
         if not hasAnyEligibleQrLoginPlayer() then return end
         local screen = SCREENMAN:GetTopScreen()
         if not screen or screen:GetName() ~= "ScreenSelectMusic" then return end
-        local ov = screen:GetChild("Overlay")
-        -- Close the sort menu now rather than queueing it, so that it doesn't give input back
-        -- to the engine after the login screen has taken it.
-        if ov then
-          ov:playcommand("DirectInputToEngine")
-        end
-        MESSAGEMAN:Broadcast("ACDeviceLoginOpen")
+        sortmenu:queuecommand("DirectInputToACDeviceLogin")
       end
     end
 
@@ -3104,6 +3065,7 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
   ACDeviceLoginOpenMessageCommand = function(self)
     if not hasAnyEligibleQrLoginPlayer() then
       self.modalOpen = false
+      self:playcommand("DirectInputToEngine")
       return
     end
 
@@ -3435,6 +3397,11 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
 
     local footer = modal and modal:GetChild("Footer") or nil
     if footer then
+      local asking = false
+      for _, side in pairs(self.sideStates) do
+        if side.status == "ask_link" then asking = true end
+      end
+      footer:GetChild("Text"):settext(asking and "PRESS START TO CONFIRM" or "PRESS START TO CLOSE")
       footer:visible(true)
     end
   end,
@@ -3661,8 +3628,9 @@ moduleRegistration["ScreenSelectMusic"] = Def.ActorFrame {
         self:xy(_screen.cx, _screen.h - 42)
       end,
       LoadFont("Common Bold") .. {
+        Name = "Text",
         InitCommand = function(self)
-          self:zoom(0.56):settext("PRESS SELECT/BACK TO CLOSE")
+          self:zoom(0.56):settext("PRESS START TO CLOSE")
         end
       }
     }

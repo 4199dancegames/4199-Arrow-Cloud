@@ -527,6 +527,17 @@ local t = Def.ActorFrame {
 
 		overlay:playcommand("ShowACLeaderboard")
 	end,
+	-- Hand over to the Arrow Cloud login in Modules/ArrowCloud.lua.  Input stays redirected the
+	-- whole time, so that no button presses reach the MusicWheel in between.
+	--
+	-- Queue this, don't play it from an input callback!  If RemoveInputCallback() is called during
+	-- an input callback, the engine keeps removing that callback for as long as the screen exists,
+	-- so the SortMenu would ignore all input the next time it's opened.
+	DirectInputToACDeviceLoginCommand=function(self)
+		SCREENMAN:GetTopScreen():RemoveInputCallback(sortmenu_input)
+		self:playcommand("HideSortMenu")
+		MESSAGEMAN:Broadcast("ACDeviceLoginOpen")
+	end,
 	-- this returns input back to the engine and its ScreenSelectMusic
 	DirectInputToEngineCommand=function(self)
 		DirectInputToEngine(self)

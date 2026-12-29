@@ -1,10 +1,14 @@
 # 4199 Arrow Cloud
 
-A modified version of the [Arrow Cloud](https://github.com/Arrow-Cloud/theme) theme for ITGmania, set up for a public arcade cabinet in coin mode. This is a personal build, not an official release, and isn't affiliated with Arrow Cloud.
+A modified version of the [Arrow Cloud](https://github.com/Arrow-Cloud/theme) theme for ITGmania.
+
+**This theme is modified specifically for use at CHQ Arcade.** It's set up for a public cabinet that runs in coin mode, where players log in with a USB drive or a QR code. The changes are made for that setup and may not suit home use or other arcades. It's a personal build, not an official release, and isn't affiliated with Arrow Cloud.
 
 It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCloudTheme%2020261026.zip) from arrowcloud.dance and is tested on the ITGmania 1.4.0 beta. That build is newer than the source in Arrow Cloud's repo, so it has its own commit here. Our changes sit on top of it, at the top of the commit list.
 
-## Changes from Arrow Cloud
+## Changelog
+
+Everything that differs from the original Arrow Cloud theme:
 
  * GrooveStats QR login
     * Appears on the first credit after starting the game
@@ -20,6 +24,8 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
     * A guest's key is only kept in memory and is cleared when their game ends, so they scan once per game
     * Players with a USB or local profile still have their key saved to it
     * If the internet drops, a guest's unsent score is lost
+    * Start closes the login screen, and the song wheel ignores all input while it's open
+    * The login status text is larger
  * Arrow Cloud accounts can be linked to GrooveStats accounts
     * After logging in to Arrow Cloud, players who scanned the GrooveStats QR code are asked whether to link the two
     * From then on, logging in to GrooveStats on this machine logs them in to Arrow Cloud too
@@ -34,6 +40,7 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
     * **Background Filter** has named levels, like Simply Love: Off, Dark, Darker, Darkest and Darkestest (fully black)
     * **NoteField Offset X** and **NoteField Offset Y** are on the advanced modifiers page
     * **Spacing** is on the uncommon modifiers page
+ * The Monochrome error bar has its backing again when the Background Filter is off
 
 Normal readme below.
 

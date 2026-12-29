@@ -18,6 +18,7 @@ It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCl
     * Players with a USB or local profile still have their key saved to it
     * If the internet drops, a guest's unsent score is lost
  * The play mode screen moves on when the menu timer runs out, instead of getting stuck
+ * Song select starts a random song when the menu timer runs out on a pack, instead of getting stuck
  * Marathon mode returns to the title screen when no courses are installed, instead of crashing
  * A profile whose settings file is missing this theme's section no longer causes an error
 

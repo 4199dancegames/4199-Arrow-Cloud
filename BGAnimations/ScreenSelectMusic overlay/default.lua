@@ -58,9 +58,23 @@ local af = Def.ActorFrame{
 	end,
 
 	-- In Premium Free the engine hides songs that no longer fit in the time left.  It decides
-	-- that when a sort is first opened, so a new sort can turn out to be empty.
+	-- that when a sort is first opened, so a new sort can turn out to be empty.  Go back to
+	-- sorting by pack then, and only leave if there is nothing to play there either.
 	SortOrderChangedMessageCommand=function(self)
-		if PremiumFreeActive() then self:queuecommand("CheckAnythingToPlay") end
+		if PremiumFreeActive() then self:queuecommand("CheckSortNotEmpty") end
+	end,
+	CheckSortNotEmptyCommand=function(self)
+		local screen = SCREENMAN:GetTopScreen()
+		local wheel = screen and screen.GetMusicWheel and screen:GetMusicWheel()
+		if not wheel or not wheel.HasSongs or wheel:HasSongs() or screen:IsTransitioning() then return end
+
+		if GAMESTATE:GetSortOrder() == "SortOrder_Group" then
+			self:playcommand("CheckAnythingToPlay")
+		else
+			-- the wheel refuses to change while it's still moving, so keep trying
+			wheel:ChangeSort("SortOrder_Group")
+			self:sleep(0.2):queuecommand("CheckSortNotEmpty")
+		end
 	end,
 
 	PlayerProfileSetMessageCommand=function(self, params)

@@ -316,6 +316,27 @@ end
 LoadModules()
 
 -- -----------------------------------------------------------------------
+-- Screens don't pass input to Lua while they're transitioning, but this one always does, before
+-- any other screen gets it.  SL.Global.InputHandler can be set to a function that needs it
+-- (see ScreenGameplay overlay/QuickRestart.lua).  If that returns true, no other screen gets it.
+t[#t+1] = Def.Actor{
+	-- (overlay screens don't get an OnCommand)
+	ScreenChangedMessageCommand=function(self)
+		if self.added then return end
+		self.added = true
+
+		local screen = self
+		while screen and not screen.AddInputCallback do screen = screen:GetParent() end
+		if not screen then return end
+
+		screen:AddInputCallback(function(event)
+			if event and SL.Global.InputHandler then return SL.Global.InputHandler(event) end
+			return false
+		end)
+	end
+}
+
+-- -----------------------------------------------------------------------
 -- The GrooveStats service info pane.
 -- We put this in ScreenSystemLayer because if people move through the menus too fast,
 -- it's possible that the available services won't be updated before one starts the set.

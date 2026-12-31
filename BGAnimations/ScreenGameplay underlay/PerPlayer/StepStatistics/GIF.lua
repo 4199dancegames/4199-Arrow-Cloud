@@ -5,6 +5,8 @@ local pn = ToEnumShortString(player)
 
 local mods = SL[pn].ActiveModifiers
 if (mods.StepStatsExtra == "ErrorStats" or mods.StepStatsExtra == "None") then return end
+-- the options for this are hidden in double, since there's no room for it
+if GAMESTATE:GetCurrentStyle():GetName() == "double" then return end
 
 local c = PREFSMAN:GetPreference("Center1Player")
 local ar = GetScreenAspectRatio()

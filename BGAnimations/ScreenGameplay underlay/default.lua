@@ -91,6 +91,11 @@ for player in ivalues(Players) do
 	t[#t+1] = LoadActor("./PerPlayer/NoteField/default.lua", player)
 end
 
+-- golf scores (Modules/GolfScoring.lua) cover the usual score and difficulty
+if Golf and Golf.GameplayActor and Var "LoadingScreen" == "ScreenGameplay" then
+	t[#t+1] = Golf.GameplayActor()
+end
+
 -- add to the ActorFrame last; overlapped by StepStatistics otherwise
 t[#t+1] = LoadActor("./Shared/BPMDisplay.lua")
 

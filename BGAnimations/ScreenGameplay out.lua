@@ -1,6 +1,9 @@
-return Def.Quad{
+local fade = Def.Quad{
 	InitCommand=function(self) self:FullScreen():diffuse(0,0,0,0) end,
 	OnCommand=function(self) self:sleep(0.5):linear(1):diffusealpha(1) end,
+	-- wait for an answer before fading out
+	QuickRestartAskCommand=function(self) self:stoptweening():diffusealpha(0) end,
+	QuickRestartNoCommand=function(self) self:linear(0.5):diffusealpha(1) end,
 	OffCommand=function(self)
 		if SL.Global.GameMode == "ITG" then
 			local song = GAMESTATE:GetCurrentSong()
@@ -53,4 +56,9 @@ return Def.Quad{
 			end
 		end
 	end
+}
+
+return Def.ActorFrame{
+	fade,
+	LoadActor("./ScreenGameplay overlay/QuickRestart.lua")
 }

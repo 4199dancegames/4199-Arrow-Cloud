@@ -3,6 +3,8 @@ local pn = ToEnumShortString(player)
 
 local mods = SL[pn].ActiveModifiers
 if (mods.StepStatsExtra ~= "ErrorStats") then return end
+-- the options for this are hidden in double, since there's no room for it
+if GAMESTATE:GetCurrentStyle():GetName() == "double" then return end
 
 local NoteFieldIsCentered = (GetNotefieldX(player) == _screen.cx)
 local IsUltraWide = (GetScreenAspectRatio() > 21/9)

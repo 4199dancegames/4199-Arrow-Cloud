@@ -2,6 +2,8 @@
 -- based on how far off it was, and a chart has a "par" the player tries to come in under.
 -- Lower is better. A perfect chart is 0.
 --
+-- (In this theme, ScreenGameplay underlay/default.lua also has to load Golf.GameplayActor().)
+--
 -- STANDALONE. This file plus the Golf/ directory beside it are the whole feature -- drop
 -- them into any Simply-Love-derived theme's Modules/ directory and nothing else needs to
 -- change. It deliberately avoids theme-specific API (no SL table, no SL_WideScale, no
@@ -690,8 +692,12 @@ end
 -- ---------------------------------------------------------------------------------------
 -- Module entry points
 
-local gameplay = Def.ActorFrame{
-	ModuleCommand=function(self)
+-- Everything that's drawn during a song.  ScreenGameplay underlay/default.lua loads this, so that
+-- the arrows are drawn on top of it.  (Modules are drawn on top of the whole screen.)
+Golf.GameplayActor = function() return Def.ActorFrame{
+	-- wait until the theme's own score is in place
+	OnCommand=function(self) self:queuecommand("GolfStart") end,
+	GolfStartCommand=function(self)
 		self:GetChild("GolfP1"):visible(false)
 		self:GetChild("GolfP2"):visible(false)
 
@@ -730,7 +736,7 @@ local gameplay = Def.ActorFrame{
 
 	makePlayerDisplay("P1"),
 	makePlayerDisplay("P2"),
-}
+} end
 
 local selectMusic = Def.ActorFrame{
 	ModuleCommand=function(self)
@@ -741,6 +747,5 @@ local selectMusic = Def.ActorFrame{
 }
 
 return {
-	ScreenGameplay = gameplay,
 	ScreenSelectMusic = selectMusic,
 }

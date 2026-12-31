@@ -40,6 +40,7 @@ Everything that differs from the original Arrow Cloud theme:
     * **Coin Name**, in the same menu, sets what a coin is called on screen: coin, swipe, token or $
     * A second player who joins at song select pays the same price as the first
     * If the menu timer runs out while choosing, no extra coins are taken
+    * Holding Start during a song shows a window with **Quit song** and **Restart from beginning**. The clock keeps running, and it isn't offered once time is up or if the song no longer fits. If nobody chooses within 10 seconds, the song ends
     * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
  * Fixed script errors when changing the graph on the results screen in doubles or Marathon, failing at certain points in a Marathon, and pressing left or right on the start icon in Casual
  * The continue screen always appears after a normal or Marathon game, if continues are allowed
@@ -57,7 +58,12 @@ Everything that differs from the original Arrow Cloud theme:
  * Results screens
     * No longer stay dark if the menu timer ran out while Arrow Cloud's results picture was open
     * A results picture that arrives late is ignored. It used to lock the inputs at song select and could leave the song wheel scrolling
- * Two-player golf with the density graph at the top shows the golf score and strokes in the middle of the screen, instead of over the graph
+ * Golf scores
+    * In two-player games, players with the density graph at the top get their golf score and strokes in the middle of the screen, instead of over the graph
+    * Arrows are drawn on top of the golf score, strokes and par
+ * Doubles
+    * The pack banner, chart description, step statistics extra and peak NPS/eBPM are left out, since there's no room for them
+    * The judgment counts and times are further from a vertical life bar, and the event text is higher
  * The Monochrome error bar has its backing again when the Background Filter is off
 
 Normal readme below.

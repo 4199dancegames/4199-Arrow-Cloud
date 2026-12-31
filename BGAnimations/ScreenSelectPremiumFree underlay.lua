@@ -11,8 +11,11 @@ local Affordable = function(option)
 	return option.Extra == 0 or GAMESTATE:GetCoins() >= option.Extra
 end
 
-local Leave = function(next_screen)
+-- chosen is the index of the item to animate, or nil if nothing was chosen
+local Leave = function(next_screen, chosen)
 	finished = true
+	af:GetChild("Start"):play()
+	af:playcommand("Leave", { Chosen=chosen })
 	local topscreen = SCREENMAN:GetTopScreen()
 	topscreen:SetNextScreenName(next_screen)
 	topscreen:StartTransitioningScreen("SM_GoToNextScreen")
@@ -20,12 +23,10 @@ end
 
 local Choose = function()
 	if index == GO_BACK then
-		af:GetChild("Start"):play()
-		Leave("ScreenSelectPlayMode2")
+		Leave("ScreenSelectPlayMode2", GO_BACK)
 	elseif StartPremiumFree(options[index]) then
-		af:GetChild("Start"):play()
 		af:playcommand("Refresh")
-		Leave("ScreenProfileLoad")
+		Leave("ScreenProfileLoad", index)
 	else
 		af:GetChild("Invalid"):play()
 	end
@@ -44,7 +45,7 @@ input = function(event)
 	elseif event.GameButton == "Start" then
 		Choose()
 	elseif event.GameButton == "Back" then
-		Leave("ScreenSelectPlayMode2")
+		Leave("ScreenSelectPlayMode2", GO_BACK)
 	end
 	return false
 end
@@ -63,7 +64,7 @@ local TimeUp = function()
 		StartPremiumFree(options[choice])
 		af:playcommand("Refresh")
 	end
-	Leave("ScreenProfileLoad")
+	Leave("ScreenProfileLoad", choice)
 end
 
 local font = ThemePrefs.Get("ThemeFont")
@@ -98,6 +99,7 @@ local t = Def.ActorFrame{
 	LoadFont(font.." Normal")..{
 		Text=Str("Question"),
 		InitCommand=function(self) self:xy(_screen.cx, 90):zoom(1.4):shadowlength(1) end,
+		LeaveCommand=function(self) self:sleep(0.1):smooth(0.2):diffusealpha(0) end,
 	},
 }
 
@@ -108,6 +110,14 @@ for i,option in ipairs(options) do
 		end,
 		RefreshCommand=function(self)
 			self:stoptweening():linear(0.1):zoom(i==index and 1.06 or 0.94)
+		end,
+		-- the same animations as on ScreenSelectStyle
+		LeaveCommand=function(self, params)
+			if params.Chosen == i then
+				self:finishtweening():bouncebegin(0.415):zoom(0)
+			else
+				self:finishtweening():sleep(0.1):smooth(0.2):diffusealpha(0)
+			end
 		end,
 
 		-- border and background
@@ -139,7 +149,7 @@ for i,option in ipairs(options) do
 				-- once an option has been chosen, its coins are gone, so leave the text as it was
 				if finished or GAMESTATE:IsPremiumFreeActive() or not option.Price then return end
 				if option.Extra == 0 then
-					self:settext(Str("Paid")):diffuse(color("#5CE087"))
+					self:settext(FormatCoins(0, true)):diffuse(color("#5CE087"))
 				elseif Affordable(option) then
 					self:settext(Str("UsesMore"):format(FormatCoins(option.Extra, true))):diffuse(color("#5CE087"))
 				else
@@ -155,6 +165,14 @@ t[#t+1] = Def.ActorFrame{
 	InitCommand=function(self) self:xy(_screen.cx, _screen.cy + card_h/2 + 45) end,
 	RefreshCommand=function(self)
 		self:stoptweening():linear(0.1):zoom(index==GO_BACK and 1.06 or 0.94)
+	end,
+	-- the same animations as on ScreenSelectStyle
+	LeaveCommand=function(self, params)
+		if params.Chosen == GO_BACK then
+			self:finishtweening():bouncebegin(0.415):zoom(0)
+		else
+			self:finishtweening():sleep(0.1):smooth(0.2):diffusealpha(0)
+		end
 	end,
 
 	-- border and background

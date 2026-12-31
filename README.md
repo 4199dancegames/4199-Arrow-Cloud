@@ -4,69 +4,130 @@ A modified version of the [Arrow Cloud](https://github.com/Arrow-Cloud/theme) th
 
 **This theme is modified specifically for use at CHQ Arcade.** It's set up for a public cabinet that runs in coin mode, where players log in with a USB drive or a QR code. The changes are made for that setup and may not suit home use or other arcades. It's a personal build, not an official release, and isn't affiliated with Arrow Cloud.
 
-It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCloudTheme%2020261026.zip) from arrowcloud.dance and is tested on the ITGmania 1.4.0 beta. That build is newer than the source in Arrow Cloud's repo, so it has its own commit here. Our changes sit on top of it, at the top of the commit list.
+## Features
+
+What this version adds to Arrow Cloud:
+
+### Logging in
+
+ * **QR login for everyone.** Players can log in to GrooveStats and Arrow Cloud with their phone. No USB drive or saved profile is needed
+ * **One scan for both.** Players can link their Arrow Cloud account to their GrooveStats login. After that, scanning the GrooveStats code on this machine logs them in to both
+ * **USB drives on the login screen.** A USB with a GrooveStats key logs its player in without scanning. If it has no key, players can save their login to it
+ * **Two players.** Each player gets their own QR code, and a second player can join on the login screen
+
+### Premium Free
+
+Play as many songs as fit in a time limit, instead of a set number of songs.
+
+ * **Three lengths to choose from:** 2 coins for 8 minutes, 3 for 14 or 4 for 21. The operator can change the prices and minutes
+ * **Quick restart.** Hold Start during a song to quit it or restart it from the beginning
+ * **One final song** if time runs out at song select
+ * **Your own word for a coin:** coin, swipe, token or $
+
+### Made for a public cabinet
+
+ * **The continue screen always appears** after a normal or Marathon game. Players can insert coins there to keep playing
+ * **Menu timers always move the game on.** Several screens used to get stuck when time ran out
+ * **Clearer two-player golf scores,** in the middle of the screen when the density graph is at the top, and always behind the arrows
+ * **A tidier doubles screen,** without the parts that don't fit
+ * **Named Background Filter levels,** from Dark to Darkestest (fully black)
+
+## Good to know
+
+ * It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCloudTheme%2020261026.zip) from arrowcloud.dance and is tested on the ITGmania 1.4.0 beta. That build is newer than the source in Arrow Cloud's repo, so it has its own commit here. Our changes sit on top of it, at the top of the commit list
+ * Premium Free needs ITGmania 1.4.0 and is off by default. Its settings are in the operator menu, under **Arcade Options**. Prices are for each player and are only charged in Pay mode
+ * To log in to Arrow Cloud, press Left + Right at song select and choose **Login / Re-link**. Guests scan once per game, unless they link their accounts
+ * Account links are kept in `Save/ArrowCloudLinks.json`. The Arrow Cloud keys in it are readable, so don't share that file
 
 ## Changelog
 
-Everything that differs from the original Arrow Cloud theme:
+Changes are listed on the day they were added, oldest first.
 
+### 2026-12-28
+
+ * Started from Arrow Cloud's 20261026 build
  * GrooveStats QR login
     * Appears on the first credit after starting the game
     * Moves on when the menu timer runs out
     * A second player can join on this screen if there are enough credits, and gets their own QR code
     * The login is kept when a local or USB profile loads after it
     * A quick double press of Start doesn't skip the code
-    * USB drives are read on this screen. Players whose USB has a GrooveStats key are logged in without scanning
-    * After scanning, players whose USB has no key are asked whether to save the login to it. An existing key is never replaced
-    * GrooveStats and Arrow Cloud keys that were put on a USB before it had a game profile are no longer erased
  * Arrow Cloud login works for guests
-    * Players without a profile can use **Login / Re-link** in the sort menu (Left + Right at song select)
-    * A guest's key is only kept in memory and is cleared when their game ends, so they scan once per game
+    * Players without a profile can use **Login / Re-link** in the sort menu
+    * A guest's key is only kept in memory and is cleared when their game ends. If the internet drops, their unsent score is lost
     * Players with a USB or local profile still have their key saved to it
-    * If the internet drops, a guest's unsent score is lost
-    * Start closes the login screen, and the song wheel ignores all input while it's open
-    * The login status text is larger
  * Arrow Cloud accounts can be linked to GrooveStats accounts
     * After logging in to Arrow Cloud, players who scanned the GrooveStats QR code are asked whether to link the two
     * From then on, logging in to GrooveStats on this machine logs them in to Arrow Cloud too
-    * **Unlink P1** and **Unlink P2** in the sort menu forget that player's link and log them out
+    * **Unlink** in the sort menu forgets the link
     * An Arrow Cloud key on a USB or local profile is used instead of the link
-    * Links are kept in `Save/ArrowCloudLinks.json`. The Arrow Cloud keys in it are readable, so don't share that file
- * Premium Free: play as many songs as fit in a time limit
-    * Ported from [Simply Love's beta](https://github.com/Simply-Love/Simply-Love-SM5) (by dando92). It's off by default, and needs ITGmania 1.4.0
-    * It's chosen on the same screen as Marathon. The time left is shown at the top of song select, and if it runs out there, players still get one final song
-    * Players then choose one of three lengths: 2 coins for 8 minutes, 3 for 14 or 4 for 21. The credit already paid counts towards the price, and more coins can be inserted on that screen
-    * The prices and minutes are set in the operator menu, under **Arcade Options**. Prices are a number of coins for each player, and are only charged in Pay mode
-    * **Coin Name**, in the same menu, sets what a coin is called on screen: coin, swipe, token or $
-    * A second player who joins at song select pays the same price as the first
-    * If the menu timer runs out while choosing, no extra coins are taken
-    * Holding Start during a song shows a window with **Quit song** and **Restart from beginning**. The clock keeps running, and it isn't offered once time is up or if the song no longer fits. If nobody chooses within 10 seconds, the song ends. **Premium Free Quick Restart** in Arcade Options turns this off
-    * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
- * Fixed script errors when changing the graph on the results screen in doubles or Marathon, failing at certain points in a Marathon, and pressing left or right on the start icon in Casual
- * The continue screen always appears after a normal or Marathon game, if continues are allowed
-    * It used to be skipped when there weren't enough credits left, and always after Marathon
-    * It shows how many coins are missing, and players can insert them there. If its timer runs out, the game ends and no coins are taken
-    * There is no continue after Premium Free
  * The play mode screen moves on when the menu timer runs out, instead of getting stuck
  * Song select starts a random song when the menu timer runs out on a pack, instead of getting stuck
  * Marathon mode returns to the title screen when no courses are installed, instead of crashing
  * A profile whose settings file is missing this theme's section no longer causes an error
+
+### 2026-12-29
+
+ * USB drives are read on the GrooveStats login screen
+    * Players whose USB has a GrooveStats key are logged in without scanning
+    * After scanning, players whose USB has no key are asked whether to save the login to it. An existing key is never replaced
+    * GrooveStats and Arrow Cloud keys that were put on a USB before it had a game profile are no longer erased
+ * Arrow Cloud login screen
+    * The song wheel ignores all input while it's open
+    * Start closes it, and closing it no longer leaves song select locked
+    * The login status text is larger
+    * Choosing whether to link accounts plays the menu sound
+ * **Unlink** is split into **Unlink P1** and **Unlink P2**
  * Modifiers menu
     * **Background Filter** has named levels, like Simply Love: Off, Dark, Darker, Darkest and Darkestest (fully black)
-    * **NoteField Offset X** and **NoteField Offset Y** are on the advanced modifiers page
-    * **Spacing** is on the uncommon modifiers page
+    * **NoteField Offset X** and **NoteField Offset Y** moved to the advanced modifiers page
+    * **Spacing** moved to the uncommon modifiers page
+ * The Monochrome error bar has its backing again when the Background Filter is off
+
+### 2026-12-30
+
+ * Premium Free, ported from [Simply Love's beta](https://github.com/Simply-Love/Simply-Love-SM5) (by dando92)
+    * It's chosen on the same screen as Marathon. The time left is shown at the top of song select, and if it runs out there, players still get one final song
+    * Players choose one of three lengths, each with its own price. The credit already paid counts towards it, and more coins can be inserted on that screen
+    * If the menu timer runs out while choosing, no extra coins are taken
+    * The prices and minutes are set in **Arcade Options**
+    * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
+    * A sort with no songs in it goes back to the pack list
+ * The continue screen always appears after a normal or Marathon game, if continues are allowed
+    * It used to be skipped when there weren't enough credits left, and always after Marathon
+    * It shows what's missing, and players can insert coins there. If its timer runs out, the game ends and no coins are taken
+    * There is no continue after Premium Free
  * Results screens
     * No longer stay dark if the menu timer ran out while Arrow Cloud's results picture was open
     * A results picture that arrives late is ignored. It used to lock the inputs at song select and could leave the song wheel scrolling
+ * In two-player golf, the scores and strokes are in the middle of the screen when the density graph is at the top, instead of over the graph
+ * Fixed script errors when changing the graph on the results screen in doubles or Marathon, failing at certain points in a Marathon, and pressing left or right on the start icon in Casual
+
+### 2026-12-31
+
+ * Premium Free prices
+    * Prices are a number of coins instead of dollars. **Coin Name** in Arcade Options sets what a coin is called on screen: coin, swipe, token or $
+    * A second player who joins at song select pays the same price as the first
+    * The menu music keeps playing on the price screen, and the confirm sound is no longer cut off
+    * **Go Back** has a box around it
+    * The minutes are shown above the price, in larger text
+    * An option that's already paid for says "0 more coins"
+    * The chosen option shrinks away and the others fade out, like on the style select screen. This and the confirm sound now also happen when the menu timer runs out
+ * Quick restart in Premium Free
+    * Holding Start during a song opens a window with **Quit song** and **Restart from beginning**. If nobody chooses within 10 seconds, the song ends
+    * The clock keeps running. The window isn't shown once time is up, or if the song no longer fits in the time left
+    * **Premium Free Quick Restart** in Arcade Options turns it off
  * Golf scores
-    * In two-player games, players with the density graph at the top get their golf score and strokes in the middle of the screen, instead of over the graph
+    * Smaller in two-player games, so that long scores don't touch
+    * Only a player whose density graph is at the top gets their score in the middle
     * Arrows are drawn on top of the golf score, strokes and par
  * Doubles
     * The pack banner, chart description, step statistics extra and peak NPS/eBPM are left out, since there's no room for them
     * The judgment counts and times are further from a vertical life bar, and the event text is higher
- * The Monochrome error bar has its backing again when the Background Filter is off
 
-Normal readme below.
+## About the original theme
+
+The rest of this readme comes from Arrow Cloud.
 
 # Arrow Cloud Theme
 

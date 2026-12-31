@@ -24,9 +24,10 @@ end
 -- ScreenSelectPremiumFree offers three lengths of time at three prices.  They are set in
 -- the operator menu, under Arcade Options.  Money is in cents, to avoid rounding errors.
 
--- How many credits have been paid to get this far.  This follows the engine's own rules
+-- How many credits it takes for the current players to play in the current style.  This is
+-- also used by ScreenPlayAgain.  It follows the engine's own rules
 -- (GetCreditsRequiredToPlayStyle() in GameCommand.cpp).
-local CreditsPaid = function()
+CreditsForCurrentPlayers = function()
 	if GAMESTATE:GetPremium() == "Premium_2PlayersFor1Credit" then return 1 end
 	if GAMESTATE:GetNumSidesJoined() == 2 then return 2 end
 
@@ -55,11 +56,11 @@ PremiumFreeOptions = function()
 			-- less than the credit that has already been paid.
 			local coins = math.max(math.ceil(ThemePrefs.Get("PremiumFreePrice"..i) / coin_value), coins_per_credit)
 			option.Price = coins * coin_value
-			option.Extra = (coins - coins_per_credit) * CreditsPaid()
+			option.Extra = (coins - coins_per_credit) * CreditsForCurrentPlayers()
 		end
 		options[i] = option
 	end
-	return options, CreditsPaid()
+	return options, CreditsForCurrentPlayers()
 end
 
 PremiumFreeFormatMoney = function(cents)

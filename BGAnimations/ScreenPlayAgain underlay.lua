@@ -1,15 +1,39 @@
 local choice_wheel = setmetatable({}, sick_wheel_mt)
 local choices = { THEME:GetString("OptionTitles", "Yes"), THEME:GetString("OptionTitles", "No") }
 
+local finished = false
+
+-- how many coins it takes for everyone to play another game
+local CoinsNeeded = function()
+	if GAMESTATE:GetCoinMode() ~= "CoinMode_Pay" then return 0 end
+	return PREFSMAN:GetPreference("CoinsPerCredit") * CreditsForCurrentPlayers()
+end
+
+local CoinsMissing = function()
+	local needed = CoinsNeeded()
+	if needed == 0 then return 0 end
+	return math.max(0, needed - GAMESTATE:GetCoins())
+end
+
+local Leave = function()
+	finished = true
+	SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToNextScreen")
+end
+
 -- this handles user input
 local function input(event)
-	if not event.PlayerNumber or not event.button then
+	if finished or not event.PlayerNumber or not event.button then
 		return false
 	end
 
 	if event.type == "InputEventType_FirstPress" then
 		local topscreen = SCREENMAN:GetTopScreen()
 		local underlay = topscreen:GetChild("Underlay")
+
+		-- someone who isn't playing can join later, at song select
+		if topscreen:IsTransitioning() or not GAMESTATE:IsHumanPlayer(event.PlayerNumber) then
+			return false
+		end
 
 		if event.GameButton == "MenuRight" then
 			choice_wheel:scroll_by_amount(1)
@@ -20,58 +44,35 @@ local function input(event)
 			underlay:GetChild("change_sound"):play()
 
 		elseif event.GameButton == "Start" then
-			if not GAMESTATE:IsPlayerEnabled(event.PlayerNumber) then
-				if not GAMESTATE:JoinInput(event.PlayerNumber) then
+			local choice = choice_wheel:get_actor_item_at_focus_pos().info
+			if choice == THEME:GetString("OptionTitles", "Yes") then
+
+				if CoinsMissing() > 0 then
+					underlay:GetChild("invalid_sound"):play()
 					return false
 				end
-			end
 
-			underlay:GetChild("start_sound"):play()
-			local choice = choice_wheel:get_actor_item_at_focus_pos().info
-			if choice == "Yes" then
-
-				local Players =  GAMESTATE:GetHumanPlayers()
-
-				for pn in ivalues(Players) do
+				for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 					for i=1, PREFSMAN:GetPreference("SongsPerPlay") do
 						GAMESTATE:AddStageToPlayer(pn)
 					end
 				end
-				-- If we're in Pay mode, we need to deduct credits accordingly.
-				if PREFSMAN:GetPreference("CoinMode") == "CoinMode_Pay" then
-
-					local coins = PREFSMAN:GetPreference("CoinsPerCredit")
-					local premium = PREFSMAN:GetPreference("Premium")
-					local style = GAMESTATE:GetCurrentStyle():GetName():gsub("8", "")
-
-					if premium == "Premium_DoubleFor1Credit" then
-						if style == "versus" then
-							coins = coins * 2
-						end
-
-					elseif premium == "Premium_Off" then
-						if style == "versus" or style == "double" then
-							coins = coins * 2
-						end
-					end
-
-					GAMESTATE:InsertCoin(-coins)
-				end
 
 				SL.Global.Stages.Remaining = PREFSMAN:GetPreference("SongsPerPlay")
 				SL.Global.ContinuesRemaining = SL.Global.ContinuesRemaining - 1
+				-- stay in the same mode: songs, or courses in Marathon
+				SL.Global.ScreenAfter.PlayAgain = SelectMusicOrCourse()
 
-				SL.Global.ScreenAfter.PlayAgain = (SL.Global.GameMode == "Casual" and "ScreenSelectMusicCasual") or "ScreenSelectMusic"
-			else
-				SL.Global.ScreenAfter.PlayAgain = "ScreenEvaluationSummary"
+				-- do this last, because it updates the text on this screen
+				finished = true
+				if CoinsNeeded() > 0 then GAMESTATE:InsertCoin(-CoinsNeeded()) end
 			end
 
-			topscreen:RemoveInputCallback(input)
-			topscreen:StartTransitioningScreen("SM_GoToNextScreen")
+			underlay:GetChild("start_sound"):play()
+			Leave()
 
 		elseif event.GameButton == "Back" then
-			topscreen:RemoveInputCallback(input)
-			topscreen:Cancel()
+			Leave()
 		end
 	end
 
@@ -141,7 +142,7 @@ local t = Def.ActorFrame{
 	InitCommand=function(self)
 		-- reset this now, otherwise it might still be set to SSM from a previous continue
 		-- and we don't want that if a timeout occurs
-		SL.Global.ScreenAfter.PlayAgain = "ScreenEvaluationSummary"
+		SL.Global.ScreenAfter.PlayAgain = Branch.AfterLastSet()
 
 		choice_wheel:set_info_set(choices, 1)
 		self:queuecommand("Capture")
@@ -159,14 +160,21 @@ local t = Def.ActorFrame{
 		end
 	end,
 	ListenCommand=function(self)
-		local topscreen = SCREENMAN:GetTopScreen()
-		local seconds = topscreen:GetChild("Timer"):GetSeconds()
-		if seconds <= 0 then
-			topscreen:StartTransitioningScreen("SM_GoToNextScreen")
+		if finished then return end
+		if SCREENMAN:GetTopScreen():GetChild("Timer"):GetSeconds() <= 0 then
+			Leave()
 		else
-			self:sleep(0.5)
-			self:queuecommand("Listen")
+			self:sleep(0.1):queuecommand("Listen")
 		end
+	end,
+	CoinModeChangedMessageCommand=function(self) self:playcommand("CoinsChanged") end,
+	CoinsChangedMessageCommand=function(self)
+		if finished then return end
+		self:playcommand("Refresh")
+		-- leave some time to choose after paying
+		local topscreen = SCREENMAN:GetTopScreen()
+		local timer = topscreen and topscreen:GetChild("Timer")
+		if timer and timer:GetSeconds() > 0 and timer:GetSeconds() < 10 then timer:SetSeconds(10) end
 	end,
 
 	-- slightly darken the entire screen
@@ -177,11 +185,30 @@ local t = Def.ActorFrame{
 		InitCommand=function(self) self:xy(_screen.cx, _screen.cy-30) end,
 	},
 
+	-- what it takes to continue
+	LoadFont(ThemePrefs.Get("ThemeFont") .. " Normal")..{
+		InitCommand=function(self) self:xy(_screen.cx, _screen.cy+8):shadowlength(1):zoom(1.2):playcommand("Refresh") end,
+		RefreshCommand=function(self)
+			if CoinsNeeded() == 0 then self:settext("") return end
+
+			local missing = CoinsMissing()
+			if missing == 0 then
+				local credits = CreditsForCurrentPlayers()
+				self:settext( THEME:GetString("ScreenPlayAgain", credits == 1 and "UsesCredit" or "UsesCredits"):format(credits) )
+				self:diffuse(color("#5CE087"))
+			else
+				self:settext( THEME:GetString("ScreenPlayAgain", missing == 1 and "InsertCoin" or "InsertCoins"):format(missing) )
+				self:diffuse(color("#FFB13D"))
+			end
+		end,
+	},
+
 	choice_wheel:create_actors( "sort_wheel", #choices, wheel_item_mt, _screen.cx, _screen.cy+50 ),
 
 }
 
 t[#t+1] = LoadActor( THEME:GetPathS("ScreenSelectMaster", "change") )..{ Name="change_sound", IsAction=true, SupportPan = false }
+t[#t+1] = LoadActor( THEME:GetPathS("Common", "invalid") )..{ Name="invalid_sound", IsAction=true, SupportPan = false }
 t[#t+1] = LoadActor( THEME:GetPathS("common", "start") )..{ Name="start_sound", IsAction=true, SupportPan = false }
 
 return t

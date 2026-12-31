@@ -2,46 +2,22 @@
 -- Helper Functions for Branches
 ------------------------------------------------------------
 
-local EnoughCreditsToContinue = function()
-	if PREFSMAN:GetPreference("CoinMode") ~= "CoinMode_Pay" then
-		-- if we're not in Pay mode, we don't want to gate continues behind credits at all
-		return true
-	end
-	local credits = GetCredits().Credits
-
-	local premium = ToEnumShortString(GAMESTATE:GetPremium())
-	local styletype = ToEnumShortString(GAMESTATE:GetCurrentStyle():GetStyleType())
-
-	if premium == "2PlayersFor1Credit" then
-		return (credits > 0) -- any value greater than 0 is good enough
-
-	elseif premium == "DoubleFor1Credit" then
-		-- versus, routine, couple
-		if styletype == "TwoPlayersTwoSides" or styletype == "TwoPlayersSharedSides" then
-			return (credits > 1)
-
-		-- single, double, solo
-		else
-			return (credits > 0)
-		end
-
-	elseif premium == "Off" then
-		-- single, solo
-		if styletype == "OnePlayerOneSide" then
-			return (credits > 0)
-
-		-- versus, double, routine, couple
-		else
-			return (credits > 1)
-		end
-	end
-
-	return false
+-- ScreenPlayAgain is shown whether or not there are enough credits for another game, so that
+-- players have a chance to insert more.  That screen checks and takes the credits.
+local CanContinue = function()
+	return GAMESTATE:GetCoinMode() ~= "CoinMode_Home" and SL.Global.ContinuesRemaining > 0
 end
 
 ------------------------------------------------------------
 
 if not Branch then Branch = {} end
+
+-- The screen that ends the game when players don't continue
+Branch.AfterLastSet = function()
+	-- the summary is only for individual songs
+	if GAMESTATE:IsCourseMode() then return Branch.AllowScreenNameEntry() end
+	return Branch.AllowScreenEvalSummary()
+end
 
 Branch.AfterScreenRankingDouble = function()
 	return PREFSMAN:GetPreference("MemoryCards") and "ScreenMemoryCard" or "ScreenRainbow"
@@ -266,7 +242,7 @@ Branch.AfterProfileSave = function()
 		return SelectMusicOrCourse()
 
 	elseif GAMESTATE:IsCourseMode() then
-		return Branch.AllowScreenNameEntry()
+		return CanContinue() and "ScreenPlayAgain" or Branch.AfterLastSet()
 
 	else
 
@@ -321,13 +297,9 @@ Branch.AfterProfileSave = function()
 
 		if setOver then
 			-- continues are only allowed in Pay/Free modes
-			if PREFSMAN:GetPreference("CoinMode") ~= "CoinMode_Home" then
-				if SL.Global.ContinuesRemaining > 0 and EnoughCreditsToContinue() then
-					return "ScreenPlayAgain"
-				end
-			end
+			if CanContinue() then return "ScreenPlayAgain" end
 
-			return Branch.AllowScreenEvalSummary()
+			return Branch.AfterLastSet()
 		else
 			return SelectMusicOrCourse()
 		end

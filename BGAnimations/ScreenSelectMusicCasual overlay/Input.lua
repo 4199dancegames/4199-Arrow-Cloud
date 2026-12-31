@@ -210,6 +210,11 @@ t.Handler = function(event)
 			-- get the index of the active optionrow for this player
 			local index = ActiveOptionRow[event.PlayerNumber]
 
+			-- the last row is only the start icon, so there's nothing to scroll there
+			if index == #OptionRows and (event.GameButton == "MenuRight" or event.GameButton == "MenuLeft") then
+				return false
+			end
+
 			if event.GameButton == "MenuRight" then
 				-- scroll to the next optionrow_item in this optionrow
 				t.WheelWithFocus[event.PlayerNumber][index]:scroll_by_amount(1)

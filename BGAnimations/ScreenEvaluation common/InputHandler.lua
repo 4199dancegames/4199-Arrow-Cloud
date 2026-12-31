@@ -136,7 +136,8 @@ return function(event)
 
 	if event.type == "InputEventType_FirstPress" and panes[cn] then
 
-		if event.GameButton == "MenuUp" or event.GameButton == "MenuDown" then
+		-- courses only have the one graph, so there's nothing to switch to
+		if (event.GameButton == "MenuUp" or event.GameButton == "MenuDown") and not GAMESTATE:IsCourseMode() then
 			if event.GameButton == "MenuUp" then
 				active_graph[cn] = (active_graph[cn] - 1) % 3
 				if active_graph[cn] == 0 then active_graph[cn] = 3 end

@@ -258,7 +258,8 @@ local graph_and_lifeline = Def.ActorFrame{
 	},
 }
 
-af[#af+1] = text
+-- in double, this would be behind the arrows
+if style ~= "double" then af[#af+1] = text end
 af[#af+1] = bg
 af[#af+1] = graph_and_lifeline
 

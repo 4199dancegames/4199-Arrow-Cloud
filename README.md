@@ -35,8 +35,10 @@ Everything that differs from the original Arrow Cloud theme:
  * Premium Free: play as many songs as fit in a time limit
     * Ported from [Simply Love's beta](https://github.com/Simply-Love/Simply-Love-SM5) (by dando92). It's off by default, and needs ITGmania 1.4.0
     * It's chosen on the same screen as Marathon. The time left is shown at the top of song select, and if it runs out there, players still get one final song
-    * Players then choose one of three lengths: $2 for 8 minutes, $3 for 14 or $4 for 21. The credit already paid counts towards the price, and more coins can be inserted on that screen
-    * The prices, minutes and value of one coin are set in the operator menu, under **Arcade Options**. Prices are per player and only charged in Pay mode
+    * Players then choose one of three lengths: 2 coins for 8 minutes, 3 for 14 or 4 for 21. The credit already paid counts towards the price, and more coins can be inserted on that screen
+    * The prices and minutes are set in the operator menu, under **Arcade Options**. Prices are a number of coins for each player, and are only charged in Pay mode
+    * **Coin Name**, in the same menu, sets what a coin is called on screen: coin, swipe, token or $
+    * A second player who joins at song select pays the same price as the first
     * If the menu timer runs out while choosing, no extra coins are taken
     * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
  * Fixed script errors when changing the graph on the results screen in doubles or Marathon, failing at certain points in a Marathon, and pressing left or right on the start icon in Casual

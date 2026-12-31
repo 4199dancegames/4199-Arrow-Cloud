@@ -4,6 +4,8 @@ local IsUltraWide = (GetScreenAspectRatio() > 21/9)
 local NoteFieldIsCentered = (GetNotefieldX(player) == _screen.cx)
 
 local style = GAMESTATE:GetCurrentStyle():GetName()
+-- in double, a vertical lifemeter is right next to this on player 1's side, so leave some room
+local vertical_life_shift = (style == "double" and player == PLAYER_1 and SL[ToEnumShortString(player)].ActiveModifiers.LifeMeterType == "Vertical") and -12 or 0
 
 -- gray is used for leading 0s
 local gray = color("#5A6166")
@@ -103,7 +105,7 @@ af.InitCommand=function(self)
 			self:x( player==PLAYER_1 and 14 or 50 )
 		end
 	else
-		self:x(-GetNotefieldWidth() + 212):y(-10):zoom(0.8)
+		self:x(-GetNotefieldWidth() + 212 + vertical_life_shift):y(-10):zoom(0.8)
 	end
 end
 

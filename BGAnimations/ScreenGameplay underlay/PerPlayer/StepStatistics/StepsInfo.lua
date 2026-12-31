@@ -3,6 +3,8 @@ local pn = ToEnumShortString(player)
 local pnum = tonumber(player:sub(-1))
 
 if not SL[pn].ActiveModifiers.StepInfo then return end
+-- there's only room for this behind the arrows in double
+if GAMESTATE:GetCurrentStyle():GetName() == "double" then return end
 
 -- Positioning
 local c = PREFSMAN:GetPreference("Center1Player")

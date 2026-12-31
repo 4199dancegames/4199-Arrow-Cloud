@@ -590,7 +590,9 @@ local Overrides = {
 	StepStatsInfo = {
 		SelectType = "SelectMultiple",
 		Values = function()
-			values = { "PackBanner", "StepInfo" }
+			-- the pack banner and chart description would be behind the arrows in double
+			local style = GAMESTATE:GetCurrentStyle()
+			local values = (style and style:GetName() == "double") and {} or { "PackBanner", "StepInfo" }
 			if IsServiceAllowed(SL.GrooveStats.GetScores) then
 				table.insert(values, "DisplayScorebox")
 			end

@@ -115,6 +115,8 @@ local af = Def.ActorFrame{
 	LoadActor("./PreserveMenuTimer.lua"),
 	-- Apply player modifiers from profile
 	LoadActor("./PlayerModifiers.lua"),
+	-- the price for a second player who joins during Premium Free
+	LoadActor("./PremiumFreeLateJoin.lua"),
 
 	-- allow stepcharts from multiple styles (single, double, routine) to coexist
 	-- in the same music wheel

@@ -89,17 +89,17 @@ SL_CustomPrefs.Get = function()
 			Values = { true, false }
 		},
 		-- see 07 SL-PremiumFree.lua
-		PremiumFreeCoinValue =
+		CoinName =
 		{
-			Default = 100,
-			Choices = map(PremiumFreeFormatMoney, { 25, 50, 100, 200, 500 }),
-			Values = { 25, 50, 100, 200, 500 }
+			Default = "Coin",
+			Choices = map(function(name) return FormatCoins(1, false, name) end, { "Coin", "Swipe", "Token", "Dollar" }),
+			Values = { "Coin", "Swipe", "Token", "Dollar" }
 		},
 		PremiumFreePrice1 =
 		{
-			Default = 200,
-			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
-			Values = range(50, 2000, 50)
+			Default = 2,
+			Choices = range(1, 20),
+			Values = range(1, 20)
 		},
 		PremiumFreeMinutes1 =
 		{
@@ -109,9 +109,9 @@ SL_CustomPrefs.Get = function()
 		},
 		PremiumFreePrice2 =
 		{
-			Default = 300,
-			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
-			Values = range(50, 2000, 50)
+			Default = 3,
+			Choices = range(1, 20),
+			Values = range(1, 20)
 		},
 		PremiumFreeMinutes2 =
 		{
@@ -121,9 +121,9 @@ SL_CustomPrefs.Get = function()
 		},
 		PremiumFreePrice3 =
 		{
-			Default = 400,
-			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
-			Values = range(50, 2000, 50)
+			Default = 4,
+			Choices = range(1, 20),
+			Values = range(1, 20)
 		},
 		PremiumFreeMinutes3 =
 		{

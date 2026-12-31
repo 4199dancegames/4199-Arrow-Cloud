@@ -7,6 +7,8 @@ local NoteFieldIsCentered = (GetNotefieldX(player) == _screen.cx)
 local IsUltraWide = (GetScreenAspectRatio() > 21/9)
 
 local style = GAMESTATE:GetCurrentStyle():GetName()
+-- in double, a vertical lifemeter is right next to this on player 1's side, so leave some room
+local vertical_life_shift = (style == "double" and player == PLAYER_1 and SL[ToEnumShortString(player)].ActiveModifiers.LifeMeterType == "Vertical") and -12 or 0
 
 -- -----------------------------------------------------------------------
 -- reference to the BitmapText actor that will display remaining time
@@ -102,7 +104,7 @@ af.InitCommand=function(self)
 			self:x(self:GetX() * -1)
 		end
 	else
-		self:x(-GetNotefieldWidth() + 150):y(75)
+		self:x(-GetNotefieldWidth() + 150 + vertical_life_shift):y(75)
 	end
 end
 

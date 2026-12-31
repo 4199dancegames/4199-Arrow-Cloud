@@ -197,7 +197,7 @@ local t = Def.ActorFrame{
 				self:settext( THEME:GetString("ScreenPlayAgain", credits == 1 and "UsesCredit" or "UsesCredits"):format(credits) )
 				self:diffuse(color("#5CE087"))
 			else
-				self:settext( THEME:GetString("ScreenPlayAgain", missing == 1 and "InsertCoin" or "InsertCoins"):format(missing) )
+				self:settext( THEME:GetString("ScreenPlayAgain", "NeedsMore"):format(FormatCoins(missing, true)) )
 				self:diffuse(color("#FFB13D"))
 			end
 		end,

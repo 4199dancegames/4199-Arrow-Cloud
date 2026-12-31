@@ -5,6 +5,8 @@ local IsUltraWide = (GetScreenAspectRatio() > 21/9)
 local NoteFieldIsCentered = (GetNotefieldX(player) == _screen.cx)
 
 local style = GAMESTATE:GetCurrentStyle():GetName()
+-- in double, a vertical lifemeter is right next to this on player 1's side, so leave some room
+local vertical_life_shift = (style == "double" and player == PLAYER_1 and SL[ToEnumShortString(player)].ActiveModifiers.LifeMeterType == "Vertical") and -12 or 0
 
 local StepsOrTrail = (GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentTrail(player)) or GAMESTATE:GetCurrentSteps(player)
 local total_tapnotes = StepsOrTrail:GetRadarValues(player):GetValue( "RadarCategory_Notes" )
@@ -86,7 +88,7 @@ af.InitCommand=function(self)
 		end
 	else
 		self:zoom(0.8)
-		self:x(-GetNotefieldWidth() + 75):y(0 + 40)
+		self:x(-GetNotefieldWidth() + 75 + vertical_life_shift):y(0 + 40)
 	end
 end
 

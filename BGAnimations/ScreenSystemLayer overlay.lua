@@ -25,6 +25,10 @@ local function CreditsText( player )
 			-- this feels like a holdover from SM3.9 that just never got updated
 			local str = ScreenSystemLayerHelpers.GetCreditsMessage(player)
 			local pn = ToEnumShortString(player)
+			-- joining during Premium Free can cost more than one credit
+			if not GAMESTATE:IsSideJoined(player) and GAMESTATE:PlayersCanJoin() and PremiumFreeCoinsMissingToJoin() > 0 then
+				str = THEME:GetString("ScreenSelectPremiumFree", "JoinNeedsMore"):format(FormatCoins(PremiumFreeCoinsMissingToJoin(), true))
+			end
 			if SL[pn].GrooveStatsUsername ~= "" then
 				str = SL[pn].GrooveStatsUsername
 			end

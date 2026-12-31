@@ -11,11 +11,6 @@ local Affordable = function(option)
 	return option.Extra == 0 or GAMESTATE:GetCoins() >= option.Extra
 end
 
--- The money that option.Extra stands for
-local ExtraText = function(option)
-	return PremiumFreeFormatMoney(option.Extra * ThemePrefs.Get("PremiumFreeCoinValue"))
-end
-
 local Leave = function(next_screen)
 	finished = true
 	local topscreen = SCREENMAN:GetTopScreen()
@@ -123,7 +118,7 @@ for i,option in ipairs(options) do
 		Def.Quad{ InitCommand=function(self) self:zoomto(card_w, card_h):diffuse(color("#111111")) end },
 
 		LoadFont(font.." Bold")..{
-			Text=option.Price and PremiumFreeFormatMoney(option.Price) or "",
+			Text=option.Price and FormatCoins(option.Price) or "",
 			InitCommand=function(self) self:y(-52):zoom(0.9):maxwidth(card_w/0.95) end,
 			RefreshCommand=function(self)
 				self:diffuse(not Affordable(option) and color("#777777") or i==index and GetCurrentColor(true) or Color.White)
@@ -146,22 +141,34 @@ for i,option in ipairs(options) do
 				if option.Extra == 0 then
 					self:settext(Str("Paid")):diffuse(color("#5CE087"))
 				elseif Affordable(option) then
-					self:settext(Str("UsesMore"):format(ExtraText(option))):diffuse(color("#5CE087"))
+					self:settext(Str("UsesMore"):format(FormatCoins(option.Extra, true))):diffuse(color("#5CE087"))
 				else
-					local missing = (option.Extra - GAMESTATE:GetCoins()) * ThemePrefs.Get("PremiumFreeCoinValue")
-					self:settext(Str("InsertMore"):format(PremiumFreeFormatMoney(missing))):diffuse(color("#FFB13D"))
+					local missing = option.Extra - GAMESTATE:GetCoins()
+					self:settext(Str("NeedsMore"):format(FormatCoins(missing, true))):diffuse(color("#FFB13D"))
 				end
 			end,
 		},
 	}
 end
 
-t[#t+1] = LoadFont(font.." Normal")..{
-	Text=Str("GoBack"),
-	InitCommand=function(self) self:xy(_screen.cx, _screen.cy + card_h/2 + 45):shadowlength(1) end,
+t[#t+1] = Def.ActorFrame{
+	InitCommand=function(self) self:xy(_screen.cx, _screen.cy + card_h/2 + 45) end,
 	RefreshCommand=function(self)
-		self:stoptweening():linear(0.1):zoom(index==GO_BACK and 1.5 or 1.1):diffuse(index==GO_BACK and GetCurrentColor(true) or color("#AAAAAA"))
+		self:stoptweening():linear(0.1):zoom(index==GO_BACK and 1.06 or 0.94)
 	end,
+
+	-- border and background
+	Def.Quad{
+		InitCommand=function(self) self:zoomto(146, 38) end,
+		RefreshCommand=function(self) self:diffuse(index==GO_BACK and Color.White or color("#444444")) end,
+	},
+	Def.Quad{ InitCommand=function(self) self:zoomto(140, 32):diffuse(color("#111111")) end },
+
+	LoadFont(font.." Normal")..{
+		Text=Str("GoBack"),
+		InitCommand=function(self) self:zoom(1.2):maxwidth(105) end,
+		RefreshCommand=function(self) self:diffuse(index==GO_BACK and GetCurrentColor(true) or Color.White) end,
+	},
 }
 
 t[#t+1] = LoadActor( THEME:GetPathS("ScreenSelectMaster", "change") )..{ Name="Change", IsAction=true, SupportPan=false }

@@ -83,7 +83,9 @@ for i, column in ipairs( cols ) do
 			if activeGraph ~= 2 then
 				self:stoptweening():stopeffect()
 			else
-				self:glowshift():effectcolor1(ArrowColors[i]):effectcolor2(ArrowColors[i])
+				-- same as the graph: only the first 4 arrows have their own color
+				local c = ArrowColors[i] or Color.White
+				self:glowshift():effectcolor1(c):effectcolor2(c)
 			end
 		end
 	}

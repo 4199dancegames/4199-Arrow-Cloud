@@ -39,6 +39,7 @@ Everything that differs from the original Arrow Cloud theme:
     * The prices, minutes and value of one coin are set in the operator menu, under **Arcade Options**. Prices are per player and only charged in Pay mode
     * If the menu timer runs out while choosing, no extra coins are taken
     * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
+ * Changing the graph on the results screen in doubles no longer causes a script error
  * The continue screen always appears after a normal or Marathon game, if continues are allowed
     * It used to be skipped when there weren't enough credits left, and always after Marathon
     * It shows how many coins are missing, and players can insert them there. If its timer runs out, the game ends and no coins are taken

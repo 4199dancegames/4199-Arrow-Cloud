@@ -1765,6 +1765,18 @@ local function createACResultImageDialogActor(name, player)
   }
 end
 
+-- Take down both dialogs and the dim behind them at once. These actors outlive the Evaluation
+-- screen, so anything left visible would still be there on the next Evaluation screen.
+local function hideResultDialogs(self)
+  for _, pn in ipairs({ "P1", "P2" }) do
+    local dialog = self:GetChild(pn .. "ACDialog")
+    if dialog then dialog:playcommand("ResetDialogState") end
+    self.resultDialogVisible[pn] = false
+  end
+  local dim = self:GetChild("ResultDialogDim")
+  if dim then dim:visible(false) end
+end
+
 -- Shows each player's result-image dialog the first time they have images ready, in its final
 -- position, once we've heard back (see self.pendingResultResponses) from everyone who's
 -- actually submitting this round -- so a dialog normally appears already in its correct spot
@@ -1863,6 +1875,8 @@ moduleRegistration["ScreenEvaluationStage"] = Def.ActorFrame {
     local screen = SCREENMAN:GetTopScreen()
     if not screen or screen:GetName() ~= "ScreenEvaluationStage" then
       self.armed = false
+      -- The menu timer can end the screen while a dialog is still open.
+      hideResultDialogs(self)
       -- Release any input redirection left over if we're leaving mid-dialog
       -- (e.g. a restart bypassing the normal dismiss path).
       self:playcommand("DirectInputToEngineFromResultDialog")
@@ -1883,6 +1897,8 @@ moduleRegistration["ScreenEvaluationStage"] = Def.ActorFrame {
     -- would otherwise react to the *other* module's submission broadcast, each
     -- downloading/showing their own dialog for the same player.
     self.armed = true
+    -- Identifies this visit, so that images requested during an earlier one can be ignored.
+    self.resultVisit = (self.resultVisit or 0) + 1
     -- reset dialog visibility guards on each screen entry
     self.resultDialogVisible = { P1 = false, P2 = false }
     self.resultDialogShown = { P1 = false, P2 = false }
@@ -2076,7 +2092,11 @@ moduleRegistration["ScreenEvaluationStage"] = Def.ActorFrame {
     -- ever has to visibly move after first appearing.
     if params.responseData and params.responseData.resultImages and #params.responseData.resultImages > 0 then
       local player = (pn == "P1") and PLAYER_1 or PLAYER_2
+      local visit = self.resultVisit
       downloadResultImages(params.responseData.resultImages, player, function(paths)
+        -- The download can finish after the players have left. Showing the dialog then would
+        -- lock the inputs of whichever screen they're on now.
+        if not self.armed or self.resultVisit ~= visit then return end
         self.pendingResultImages[pn] = paths
         self.pendingResultResponses[pn] = nil
         tryShowResultDialogs(self)
@@ -2313,6 +2333,8 @@ moduleRegistration["ScreenEvaluationNonstop"] = Def.ActorFrame {
     local screen = SCREENMAN:GetTopScreen()
     if not screen or screen:GetName() ~= "ScreenEvaluationNonstop" then
       self.armed = false
+      -- The menu timer can end the screen while a dialog is still open.
+      hideResultDialogs(self)
       -- Release any input redirection left over if we're leaving mid-dialog
       -- (e.g. a restart bypassing the normal dismiss path).
       self:playcommand("DirectInputToEngineFromResultDialog")
@@ -2333,6 +2355,8 @@ moduleRegistration["ScreenEvaluationNonstop"] = Def.ActorFrame {
     -- would otherwise react to the *other* module's submission broadcast, each
     -- downloading/showing their own dialog for the same player.
     self.armed = true
+    -- Identifies this visit, so that images requested during an earlier one can be ignored.
+    self.resultVisit = (self.resultVisit or 0) + 1
     -- reset dialog visibility guards on each screen entry
     self.resultDialogVisible = { P1 = false, P2 = false }
     self.resultDialogShown = { P1 = false, P2 = false }
@@ -2530,7 +2554,11 @@ moduleRegistration["ScreenEvaluationNonstop"] = Def.ActorFrame {
     -- ever has to visibly move after first appearing.
     if params.responseData and params.responseData.resultImages and #params.responseData.resultImages > 0 then
       local player = (pn == "P1") and PLAYER_1 or PLAYER_2
+      local visit = self.resultVisit
       downloadResultImages(params.responseData.resultImages, player, function(paths)
+        -- The download can finish after the players have left. Showing the dialog then would
+        -- lock the inputs of whichever screen they're on now.
+        if not self.armed or self.resultVisit ~= visit then return end
         self.pendingResultImages[pn] = paths
         self.pendingResultResponses[pn] = nil
         tryShowResultDialogs(self)

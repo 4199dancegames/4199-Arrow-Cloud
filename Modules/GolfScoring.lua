@@ -362,6 +362,24 @@ end
 -- The most a hit can cost, which anchors the red end of the per-note color ramp.
 local MAX_HIT_STROKES = toRaw(noteCost(OOB_MS))
 
+-- In versus, a density graph at the top of the screen takes the place of the scores, so the golf
+-- scores go in the middle instead, above the step statistics. Those move down to make room; see
+-- ScreenGameplay underlay/Shared/VersusStepStatistics.lua.
+Golf.ScoresInCenter = function()
+	local players = GAMESTATE:GetHumanPlayers()
+	-- same conditions as the step statistics between the players
+	if #players ~= 2 or not IsUsingWideScreen() or GetScreenAspectRatio() > 21/9 then return false end
+
+	local song = GAMESTATE:GetCurrentSong()
+	local graph, hole = false, false
+	for _, player in ipairs(players) do
+		local mods = SL and SL[ToEnumShortString(player)].ActiveModifiers
+		graph = graph or (mods and mods.NPSGraphAtTop) or false
+		hole = hole or Golf.GetPar(song, GAMESTATE:GetCurrentSteps(player)) ~= nil
+	end
+	return graph and hole
+end
+
 -- Color ramp for per-note feedback: green at no cost, red at the worst a hit can cost (a miss
 -- is above that ceiling, so it clamps to red).
 local function strokeColor(strokes)
@@ -419,6 +437,18 @@ local function makePlayerDisplay(pn)
 
 	-- Put this actor where the host theme's score is, falling back to Simply Love's coords.
 	local function positionToScore(self, extraX)
+		if Golf.ScoresInCenter() then
+			-- stroke count on top, total right below it
+			local x = _screen.cx + (player == PLAYER_1 and -7 or 65)
+			if extraX then
+				self:xy(x, 67):zoom(1.07)
+			else
+				self:xy(x, 98):zoom(0.35)
+			end
+			return
+		end
+		self:zoom(extraX and 1 or 0.5)
+
 		local realScore = findScoreActor(pn, "Score")
 		if realScore then
 			self:xy(realScore:GetX() + (extraX or 0), realScore:GetY())

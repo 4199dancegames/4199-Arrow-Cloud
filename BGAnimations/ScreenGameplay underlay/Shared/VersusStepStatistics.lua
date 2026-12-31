@@ -40,9 +40,12 @@ if not ShouldDisplayStats() then
     return
 end
 
+-- Make room for the golf scores (Modules/GolfScoring.lua) if they go above these stats.
+local golfShift = (Golf and Golf.ScoresInCenter and Golf.ScoresInCenter()) and 45 or 0
+
 local af = Def.ActorFrame{
     InitCommand=function(self)
-		self:Center()
+		self:Center():addy(golfShift)
     end
 }
 
@@ -52,7 +55,7 @@ if ShouldDisplayStats() then
         InitCommand=function(self)
             self:diffuseleftedge(0,0,0, playerFilters[PLAYER_1] or 0.25)
                 :diffuserightedge(0,0,0, playerFilters[PLAYER_2] or 0.25)
-            self:zoomto(150, SCREEN_HEIGHT)
+            self:zoomto(150, SCREEN_HEIGHT):y(-golfShift)
         end,
     }
 end

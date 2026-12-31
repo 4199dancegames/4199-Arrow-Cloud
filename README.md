@@ -40,6 +40,10 @@ Everything that differs from the original Arrow Cloud theme:
     * **Background Filter** has named levels, like Simply Love: Off, Dark, Darker, Darkest and Darkestest (fully black)
     * **NoteField Offset X** and **NoteField Offset Y** are on the advanced modifiers page
     * **Spacing** is on the uncommon modifiers page
+ * Results screens
+    * No longer stay dark if the menu timer ran out while Arrow Cloud's results picture was open
+    * A results picture that arrives late is ignored. It used to lock the inputs at song select and could leave the song wheel scrolling
+ * Two-player golf with the density graph at the top shows the golf score and strokes in the middle of the screen, instead of over the graph
  * The Monochrome error bar has its backing again when the Background Filter is off
 
 Normal readme below.

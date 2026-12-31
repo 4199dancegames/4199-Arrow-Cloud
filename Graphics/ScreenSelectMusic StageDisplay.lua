@@ -3,6 +3,9 @@ local curStage = GAMESTATE:GetCurrentStage();
 local curStageIndex = GAMESTATE:GetCurrentStageIndex();
 local t = Def.ActorFrame {};
 
+-- Premium Free is limited by time, not by a number of stages
+if PremiumFreeActive() then return t end
+
 t[#t+1] = Def.ActorFrame {
 		Def.Quad{
 			InitCommand=cmd(diffuse,color("#000000");zoomto,100,30;);

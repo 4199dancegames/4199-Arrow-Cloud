@@ -88,6 +88,49 @@ SL_CustomPrefs.Get = function()
 			Choices = { THEME:GetString("ThemePrefs","Yes"), THEME:GetString("ThemePrefs", "No") },
 			Values = { true, false }
 		},
+		-- see 07 SL-PremiumFree.lua
+		PremiumFreeCoinValue =
+		{
+			Default = 100,
+			Choices = map(PremiumFreeFormatMoney, { 25, 50, 100, 200, 500 }),
+			Values = { 25, 50, 100, 200, 500 }
+		},
+		PremiumFreePrice1 =
+		{
+			Default = 200,
+			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
+			Values = range(50, 2000, 50)
+		},
+		PremiumFreeMinutes1 =
+		{
+			Default = 8,
+			Choices = range(1, 60),
+			Values = range(1, 60)
+		},
+		PremiumFreePrice2 =
+		{
+			Default = 300,
+			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
+			Values = range(50, 2000, 50)
+		},
+		PremiumFreeMinutes2 =
+		{
+			Default = 14,
+			Choices = range(1, 60),
+			Values = range(1, 60)
+		},
+		PremiumFreePrice3 =
+		{
+			Default = 400,
+			Choices = map(PremiumFreeFormatMoney, range(50, 2000, 50)),
+			Values = range(50, 2000, 50)
+		},
+		PremiumFreeMinutes3 =
+		{
+			Default = 21,
+			Choices = range(1, 60),
+			Values = range(1, 60)
+		},
 		DefaultSort =
 		{
 			Default = "Series",

@@ -32,6 +32,13 @@ Everything that differs from the original Arrow Cloud theme:
     * **Unlink P1** and **Unlink P2** in the sort menu forget that player's link and log them out
     * An Arrow Cloud key on a USB or local profile is used instead of the link
     * Links are kept in `Save/ArrowCloudLinks.json`. The Arrow Cloud keys in it are readable, so don't share that file
+ * Premium Free: play as many songs as fit in a time limit
+    * Ported from [Simply Love's beta](https://github.com/Simply-Love/Simply-Love-SM5) (by dando92). It's off by default, and needs ITGmania 1.4.0
+    * It's chosen on the same screen as Marathon. The time left is shown at the top of song select, and if it runs out there, players still get one final song
+    * Players then choose one of three lengths: $2 for 8 minutes, $3 for 14 or $4 for 21. The credit already paid counts towards the price, and more coins can be inserted on that screen
+    * The prices, minutes and value of one coin are set in the operator menu, under **Arcade Options**. Prices are per player and only charged in Pay mode
+    * If the menu timer runs out while choosing, no extra coins are taken
+    * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
  * The play mode screen moves on when the menu timer runs out, instead of getting stuck
  * Song select starts a random song when the menu timer runs out on a pack, instead of getting stuck
  * Marathon mode returns to the title screen when no courses are installed, instead of crashing

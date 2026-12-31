@@ -19,6 +19,7 @@ local af
 local screen_name = Var "LoadingScreen"
 
 local ShouldAsk = function()
+	if not ThemePrefs.Get("PremiumFreeQuickRestart") then return false end
 	if not PremiumFreeActive() or PremiumFreeExpired() then return false end
 	if GAMESTATE:IsCourseMode() or not STATSMAN:GetCurStageStats():GaveUp() then return false end
 
@@ -106,12 +107,7 @@ local Choice = function(is_restart, x)
 		},
 		LoadFont("Common Normal")..{
 			Text=THEME:GetString("ScreenGameplay", name),
-			InitCommand=function(self) self:y(-10):zoom(1.2):maxwidth(190/1.2) end,
-			RefreshCommand=function(self) self:diffuse(restart == is_restart and Color.Black or color("#8f9aa1")) end
-		},
-		LoadFont("Common Normal")..{
-			Text=THEME:GetString("ScreenGameplay", name.."Info"),
-			InitCommand=function(self) self:y(17):zoom(0.75):maxwidth(190/0.75) end,
+			InitCommand=function(self) self:zoom(1.6):vertspacing(-4):wrapwidthpixels(190/1.6) end,
 			RefreshCommand=function(self) self:diffuse(restart == is_restart and Color.Black or color("#8f9aa1")) end
 		}
 	}
@@ -173,7 +169,7 @@ return Def.ActorFrame{
 
 		-- countdown, which looks like the usual menu timer (see [MenuTimer] in metrics.ini)
 		LoadFont("MenuTimer numbers")..{
-			InitCommand=function(self) self:halign(1):xy(w/2 - 10, -h/2 + header_h/2 - 3):zoom(WideScale(0.3, 0.365)) end,
+			InitCommand=function(self) self:halign(1):xy(w/2 - 10, -h/2 + header_h/2 - 5.5):zoom(WideScale(0.3, 0.365)) end,
 			QuickRestartAskCommand=function(self)
 				self.seconds = seconds_to_answer
 				self:playcommand("Count")

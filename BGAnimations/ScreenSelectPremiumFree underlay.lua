@@ -118,19 +118,19 @@ for i,option in ipairs(options) do
 		Def.Quad{ InitCommand=function(self) self:zoomto(card_w, card_h):diffuse(color("#111111")) end },
 
 		LoadFont(font.." Bold")..{
-			Text=option.Price and FormatCoins(option.Price) or "",
-			InitCommand=function(self) self:y(-52):zoom(0.9):maxwidth(card_w/0.95) end,
+			Text=Str("Minutes"):format(option.Minutes),
+			InitCommand=function(self) self:y(option.Price and -48 or 0):zoom(0.75):maxwidth(card_w/0.95) end,
 			RefreshCommand=function(self)
 				self:diffuse(not Affordable(option) and color("#777777") or i==index and GetCurrentColor(true) or Color.White)
 			end,
 		},
 		LoadFont(font.." Normal")..{
 			Text=(option.Price and credits_paid == 2 and GAMESTATE:GetNumSidesJoined() == 2) and Str("Each") or "",
-			InitCommand=function(self) self:y(-22):diffuse(color("#AAAAAA")) end,
+			InitCommand=function(self) self:y(26):diffuse(color("#AAAAAA")) end,
 		},
 		LoadFont(font.." Normal")..{
-			Text=Str("Minutes"):format(option.Minutes),
-			InitCommand=function(self) self:y(option.Price and 14 or -10):zoom(1.6):maxwidth(card_w/1.7) end,
+			Text=option.Price and FormatCoins(option.Price) or "",
+			InitCommand=function(self) self:zoom(1.6):maxwidth(card_w/1.7) end,
 			RefreshCommand=function(self) self:diffuse(Affordable(option) and Color.White or color("#777777")) end,
 		},
 		LoadFont(font.." Normal")..{

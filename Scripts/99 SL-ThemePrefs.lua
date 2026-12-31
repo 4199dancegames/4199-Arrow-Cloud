@@ -88,6 +88,13 @@ SL_CustomPrefs.Get = function()
 			Choices = { THEME:GetString("ThemePrefs","Yes"), THEME:GetString("ThemePrefs", "No") },
 			Values = { true, false }
 		},
+		-- see ScreenGameplay overlay/QuickRestart.lua
+		PremiumFreeQuickRestart =
+		{
+			Default = true,
+			Choices = { THEME:GetString("ThemePrefs","Yes"), THEME:GetString("ThemePrefs", "No") },
+			Values = { true, false }
+		},
 		-- see 07 SL-PremiumFree.lua
 		CoinName =
 		{

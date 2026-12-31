@@ -40,7 +40,7 @@ Everything that differs from the original Arrow Cloud theme:
     * **Coin Name**, in the same menu, sets what a coin is called on screen: coin, swipe, token or $
     * A second player who joins at song select pays the same price as the first
     * If the menu timer runs out while choosing, no extra coins are taken
-    * Holding Start during a song shows a window with **Quit song** and **Restart from beginning**. The clock keeps running, and it isn't offered once time is up or if the song no longer fits. If nobody chooses within 10 seconds, the song ends
+    * Holding Start during a song shows a window with **Quit song** and **Restart from beginning**. The clock keeps running, and it isn't offered once time is up or if the song no longer fits. If nobody chooses within 10 seconds, the song ends. **Premium Free Quick Restart** in Arcade Options turns this off
     * Song select leaves out "Final Stage" and "Counts as 2 rounds" in this mode
  * Fixed script errors when changing the graph on the results screen in doubles or Marathon, failing at certain points in a Marathon, and pressing left or right on the start icon in Casual
  * The continue screen always appears after a normal or Marathon game, if continues are allowed

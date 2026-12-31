@@ -67,7 +67,8 @@ end
 SSM_Header_StageText = function()
 
 	-- if the continue system is enabled, don't worry about determining "Final Stage"
-	if ThemePrefs.Get("NumberOfContinuesAllowed") > 0 then
+	-- Premium Free is limited by time, so there is no "Final Stage" there either
+	if ThemePrefs.Get("NumberOfContinuesAllowed") > 0 or PremiumFreeActive() then
 		return THEME:GetString("Stage", "Stage") .. " " .. tostring(SL.Global.Stages.PlayedThisGame + 1)
 	end
 

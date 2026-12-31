@@ -57,6 +57,12 @@ local af = Def.ActorFrame{
 		screen:StartTransitioningScreen("SM_GoToNextScreen")
 	end,
 
+	-- In Premium Free the engine hides songs that no longer fit in the time left.  It decides
+	-- that when a sort is first opened, so a new sort can turn out to be empty.
+	SortOrderChangedMessageCommand=function(self)
+		if PremiumFreeActive() then self:queuecommand("CheckAnythingToPlay") end
+	end,
+
 	PlayerProfileSetMessageCommand=function(self, params)
 		if not PROFILEMAN:IsPersistentProfile(params.Player) then
 			LoadGuest(params.Player)

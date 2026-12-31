@@ -15,7 +15,7 @@ for _,group_name in ipairs(SONGMAN:GetSongGroupNames()) do
 		-- only include songs if they have playable steps
 		-- for the current game (dance, pump, etc.) and style (single, double, solo, etc.)
 		if #SongUtil.GetPlayableSteps(song) > 0
-		and (GAMESTATE:IsEventMode() or song:GetStageCost() <= stages_remaining)
+		and (GAMESTATE:IsEventMode() or PremiumFreeActive() or song:GetStageCost() <= stages_remaining)
 		then
 			group_durations[group_name] = group_durations[group_name] + song:MusicLengthSeconds()
 		end

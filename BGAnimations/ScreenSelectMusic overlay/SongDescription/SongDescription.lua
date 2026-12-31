@@ -54,7 +54,7 @@ af[#af+1] = Def.ActorFrame{
 				local song = GAMESTATE:GetCurrentSong()
 				self:settext( song and song:GetDisplayArtist() or "" )
 
-				if not GAMESTATE:IsEventMode() and song and (song:IsLong() or song:IsMarathon()) then
+				if not GAMESTATE:IsEventMode() and not PremiumFreeActive() and song and (song:IsLong() or song:IsMarathon()) then
 					-- make room for the "COUNTS AS 2/3 ROUNDS" bubble
 					maxwidth = maxwidth - 120
 				end
@@ -198,7 +198,7 @@ af[#af+1] = Def.ActorFrame{
 	}
 }
 
-if not GAMESTATE:IsEventMode() then
+if not GAMESTATE:IsEventMode() and not PremiumFreeActive() then
 
 	-- long/marathon version bubble graphic and text
 	af[#af+1] = Def.ActorFrame{

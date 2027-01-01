@@ -4,15 +4,10 @@
 -- Modules/ for files whose extension is "lua" and treats whatever each returns as a
 -- ScreenName -> Actor map, so a bare actor file sitting beside GolfScoring.lua would be
 -- mangled into junk entries. A directory entry ("Golf") fails that extension test and is
--- skipped, leaving this reachable only by the explicit path GolfScoring.lua passes to
--- AddChildFromPath.
+-- skipped, leaving this reachable only by its explicit path.
 --
--- GolfScoring.lua injects one of these into each visible row actor of the wheel's recycled
--- pool, once per visit to ScreenSelectMusic. The wheel then dispatches a "Set" message
--- through each row whenever it rebinds to a different song, and because that's a direct
--- message rather than a broadcast, it propagates down to this actor -- carrying the Song in
--- its params. That's the whole trick: there's no other Lua-visible route from a wheel row to
--- the song it's currently displaying (WheelItemBase exposes GetText, not the Song).
+-- "Graphics/MusicWheelItem Song NormalPart" loads one of these into every song row.  The wheel
+-- sends each row a "Set" message, with the Song in its params, whenever the row gets a new song.
 
 -- luacheck: globals Golf Def LoadFont color _screen
 
@@ -20,7 +15,8 @@
 -- Simply Love's wheel row is _screen.w/2.125 wide and its own per-row actors right-align
 -- against roughly _screen.w/2.15, so this parks the badge just inside the right edge.
 -- TUNABLE: if the badge lands wrong on another theme, this is the line to change.
-local BADGE_X = _screen.w / 2.15 - 6
+-- (the row graphic that this is part of is itself moved right by WideScale(28, 33))
+local BADGE_X = _screen.w / 2.15 - 6 - WideScale(28, 33)
 
 return Def.BitmapText{
 	Name="GolfParBadge",

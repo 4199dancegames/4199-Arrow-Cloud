@@ -1167,6 +1167,10 @@ GetPlayerOptionsJsonForGrooveStats = function(player)
 	MaybeSetOption(options, "BackgroundFilter", backgroundFilter, "number")
 	MaybeSetOption(options, "HideLookahead", hideLookahead, "number")
 
+	-- This theme replaced SubtractiveScoring with one of the choices of MiniIndicator.
+	-- GrooveStats only knows about the former.
+	MaybeSetOption(options, "SubtractiveScoring", SL[pn].ActiveModifiers.MiniIndicator == "SubtractiveScoring", "boolean")
+
 	MaybeSetOption(options, "Cover", hasCover, "boolean")
 	MaybeSetOption(options, "NoMines", hasNoMines, "boolean")
 	MaybeSetOption(options, "Reverse", hasReverse, "boolean")
@@ -1219,6 +1223,11 @@ SetPlayerOptionsJsonFromGroovestats = function(player, jsonStr)
 					SL[pn].ActiveModifiers[key] = value
 				end
 			end
+		end
+
+		-- See GetPlayerOptionsJsonForGrooveStats.
+		if key == "SubtractiveScoring" and value == true then
+			SL[pn].ActiveModifiers.MiniIndicator = "SubtractiveScoring"
 		end
 
 		-- And then explicitly check for the player options

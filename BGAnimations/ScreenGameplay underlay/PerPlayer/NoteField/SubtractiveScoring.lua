@@ -82,7 +82,10 @@ end
 local bmt = LoadFont(font)
 
 bmt.InitCommand=function(self)
-	if mods.MiniIndicatorColor == "Default"  then self:diffuse(color("#ff55cc"))
+	if mods.MiniIndicatorColor == "Default" and mods.MiniIndicator == "SubtractiveScoring" then
+		-- Same as the scores elsewhere: white is ITG, blue is EX.
+		self:diffuse(mods.ShowExScore and color("#21CCE8") or Color.White)
+	elseif mods.MiniIndicatorColor == "Default"  then self:diffuse(color("#ff55cc"))
 	elseif mods.MiniIndicatorColor == "Red" then self:diffuse(Color.Red)
 	elseif mods.MiniIndicatorColor == "Blue" then self:diffuse(Color.Blue)
 	elseif mods.MiniIndicatorColor == "Yellow" then self:diffuse(Color.Yellow)
@@ -128,19 +131,6 @@ bmt.ExCountsChangedMessageCommand=function(self, params)
 		local score = 100-math.floor((total_possible-dp_lost)/total_possible*10000)/100
 		
 		if mods.MiniIndicator == "SubtractiveScoring" then
-			if mods.MiniIndicatorColor == "Default" then
-				if 100-score >= 96 then
-					self:diffuse(color("#21CCE8"))
-				elseif 100-score >= 89 then
-					self:diffuse(color("#e29c18"))
-				elseif 100-score >= 80 then
-					self:diffuse(color("#66c955"))
-				elseif 100-score >= 68 then
-					self:diffuse(color("#b45cff"))
-				else
-					self:diffuse(Color.Red)
-				end				
-			end
 			self:settext( ("-%.2f%%"):format(score) )
 		elseif mods.MiniIndicator == "PredictiveScoring" then
 			if mods.MiniIndicatorColor == "Default" then
@@ -297,19 +287,6 @@ bmt.SetScoreCommand=function(self, params)
 		if mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata) then
 			-- specify percent away from 100%
 			if mods.MiniIndicator == "SubtractiveScoring" then
-				if mods.MiniIndicatorColor == "Default" then
-					if score >= 96 then
-						self:diffuse(color("#21CCE8"))
-					elseif score >= 89 then
-						self:diffuse(color("#e29c18"))
-					elseif score >= 80 then
-						self:diffuse(color("#66c955"))
-					elseif score >= 68 then
-						self:diffuse(color("#b45cff"))
-					else
-						self:diffuse(Color.Red)
-					end				
-				end
 				self:settext( ("-%.2f%%"):format(100-score) )
 			elseif mods.MiniIndicator == "PredictiveScoring" then
 				if mods.MiniIndicatorColor == "Default" then

@@ -6,6 +6,63 @@ local menuTimerEnabled = PREFSMAN:GetPreference("MenuTimer")
 -- locked, the timer is at 0, and nothing tells it to try again.  So if we're still here shortly
 -- after the timer ran out, send the "time's up" message again.
 local time_at_zero = 0
+
+-- If nothing is open, the engine picks from every song there is.  So just before time runs out on
+-- a pack, open it, which makes the engine pick from that pack.  That doesn't work for a folder (a
+-- series of packs), and would close the folder that a pack is in, so for those, go to a random
+-- song here instead.  Returns false if there was none.
+local SelectRandomSong = function(topscreen, wheel, is_wanted)
+	local stepstype = GAMESTATE:GetCurrentStyle():GetStepsType()
+	local preferred, others = {}, {}
+	for song in ivalues(SONGMAN:GetAllSongs()) do
+		local group = SONGMAN:GetGroup(song)
+		if group and is_wanted(group) and song:HasStepsType(stepstype) then
+			local has_all = true
+			for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+				local difficulty = GAMESTATE:GetPreferredDifficulty(player)
+				if difficulty and difficulty ~= "Difficulty_Edit"
+				and not song:HasStepsTypeAndDifficulty(stepstype, difficulty) then
+					has_all = false
+				end
+			end
+			table.insert(has_all and preferred or others, song)
+		end
+	end
+	for songs in ivalues({preferred, others}) do
+		while #songs > 0 do
+			-- This fails for songs that aren't on the wheel, e.g. ones that are too long.
+			if wheel:SelectSong(table.remove(songs, math.random(#songs))) then
+				topscreen:PostScreenMessage("SM_SongChanged", 0)
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local prepared = false
+local PrepareTimeout = function(topscreen)
+	if topscreen:GetChild("Timer"):GetSeconds() > 0.1 then
+		prepared = false
+		return
+	end
+	if prepared or GAMESTATE:IsCourseMode() or topscreen:IsTransitioning() then return end
+	prepared = true
+
+	local wheel = topscreen:GetMusicWheel()
+	if wheel.HasSongs and not wheel:HasSongs() then return end
+	local selected, section = wheel:GetSelectedType(), wheel:GetSelectedSection()
+	if selected == "WheelItemDataType_ParentSection" then
+		SelectRandomSong(topscreen, wheel, function(group) return group:GetSeries() == section end)
+	elseif selected == "WheelItemDataType_Section" and GAMESTATE:GetExpandedSectionName() ~= section then
+		if GAMESTATE:GetSortOrder() == "SortOrder_Series"
+		and SelectRandomSong(topscreen, wheel, function(group)
+			return group:GetGroupName() == section and group:GetSeries() ~= ""
+		end) then return end
+		wheel:SetOpenSection(section)
+	end
+end
+
 local RetryTimeout = function(topscreen, dt)
 	if topscreen:GetChild("Timer"):GetSeconds() > 0 or topscreen:IsTransitioning() then
 		time_at_zero = 0
@@ -52,6 +109,7 @@ local Update = function(self, dt)
 
 	if menuTimerEnabled then
 		SL.Global.MenuTimer.ScreenSelectMusic = topscreen:GetChild("Timer"):GetSeconds()
+		PrepareTimeout(topscreen)
 		RetryTimeout(topscreen, dt)
 	end
 	SL.Global.WheelLocked = topscreen:GetMusicWheel():IsLocked()

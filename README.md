@@ -124,6 +124,12 @@ Changes are listed on the day they were added, oldest first.
  * Doubles
     * The pack banner, chart description, step statistics extra and peak NPS/eBPM are left out, since there's no room for them
     * The judgment counts and times are further from a vertical life bar, and the event text is higher
+ * When the menu timer runs out on a pack at song select, the random song comes from that pack instead of from every pack. For a folder of packs, it comes from one of the packs in it
+ * The golf par shows on the song wheel straight away, also when returning from the results screen
+ * Subtractive scoring
+    * It's remembered by GrooveStats for players who log in with a QR code
+    * With the default color, it's white for the ITG score and blue for the EX score, like the scores elsewhere
+ * The cabinet's small, regular lag spikes came from ITGmania looking for new controllers every 500 frames. The theme can't change that, so the cabinet uses [its own build of ITGmania](https://github.com/4199dancegames/itgmania/tree/chq-arcade) without that check
 
 ## About the original theme
 

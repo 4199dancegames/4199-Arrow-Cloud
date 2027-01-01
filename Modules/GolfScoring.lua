@@ -2,7 +2,8 @@
 -- based on how far off it was, and a chart has a "par" the player tries to come in under.
 -- Lower is better. A perfect chart is 0.
 --
--- (In this theme, ScreenGameplay underlay/default.lua also has to load Golf.GameplayActor().)
+-- (In this theme, ScreenGameplay underlay/default.lua also has to load Golf.GameplayActor(), and
+-- Graphics/MusicWheelItem Song NormalPart loads Golf/ParBadge.lua.)
 --
 -- STANDALONE. This file plus the Golf/ directory beside it are the whole feature -- drop
 -- them into any Simply-Love-derived theme's Modules/ directory and nothing else needs to
@@ -67,8 +68,8 @@ end
 -- ---------------------------------------------------------------------------------------
 -- Par data
 --
--- One global, deliberately. Golf/ParBadge.lua is loaded by the engine as an actor (via
--- AddChildFromPath) and so can't see this file's locals; a single well-named table is the
+-- One global, deliberately. Golf/ParBadge.lua is loaded as part of the song wheel's rows and
+-- so can't see this file's locals; a single well-named table is the
 -- least intrusive way to share the par lookup with it.
 
 Golf = Golf or {}
@@ -604,92 +605,6 @@ local function makePlayerDisplay(pn)
 end
 
 -- ---------------------------------------------------------------------------------------
--- Song wheel pars
---
--- The wheel's per-row actors are built from the theme's "MusicWheelItem Song NormalPart"
--- graphic, which a module can't edit. But the engine binds enough to get in from outside:
---
---   * ScreenSelectMusic:GetMusicWheel() hands back the wheel.
---   * WheelBase:GetWheelItem(i) hands back one of the *visible row actors* -- a fixed-size
---     recycled pool (NUM_WHEEL_ITEMS), not one actor per song.
---   * ActorFrame:AddChildFromPath(path) loads an actor from a file and parents it to a frame.
---   * When the wheel rebinds a row to a different song it builds a Message named "Set" and
---     dispatches it with HandleMessage, which propagates to every descendant (only
---     *broadcast* messages skip propagation). Its params carry the Song.
---
--- So: inject one badge actor into each row of the pool, once per visit to the screen, and
--- every subsequent scroll hands that badge its row's Song for free. Injecting into the pool
--- rather than per song is also why this stays cheap -- it's ~15 actors regardless of library
--- size.
-local BADGE_NAME = "GolfParBadge"
-local badgePath = THEME:GetCurrentThemeDirectory() .. "Modules/Golf/ParBadge.lua"
-
--- GetWheelItem errors (rather than returning nil) past the end of the visible pool, and
--- GetNumItems counts the song list, not the pool -- so probe with pcall and remember the size.
-local wheelPoolSize = nil
-
-local function getWheelItem(wheel, i)
-	local ok, item = pcall(function() return wheel:GetWheelItem(i) end)
-	if ok and hasMethod(item, "AddChildFromPath") then return item end
-	return nil
-end
-
-local function injectWheelBadges()
-	local screen = SCREENMAN:GetTopScreen()
-	if not hasMethod(screen, "GetMusicWheel") then
-		debugPrint("no GetMusicWheel on this screen; skipping wheel badges")
-		return
-	end
-
-	local ok, wheel = pcall(function() return screen:GetMusicWheel() end)
-	if not ok or not hasMethod(wheel, "GetWheelItem") then
-		debugPrint("GetMusicWheel returned nothing usable; skipping wheel badges")
-		return
-	end
-
-	local injected, skipped = 0, 0
-	local i = 0
-	while true do
-		if wheelPoolSize and i >= wheelPoolSize then break end
-
-		local item = getWheelItem(wheel, i)
-		if not item then
-			-- first failure marks the end of the pool
-			wheelPoolSize = wheelPoolSize or i
-			break
-		end
-
-		if not hasMethod(item, "GetChild") then
-			skipped = skipped + 1
-		elseif hasMethod(item:GetChild(BADGE_NAME), "visible") then
-			-- already injected on an earlier visit; the pool survives screen changes
-			skipped = skipped + 1
-		elseif item:AddChildFromPath(badgePath) then
-			injected = injected + 1
-		else
-			skipped = skipped + 1
-			debugPrint("AddChildFromPath failed for row " .. i .. " (" .. badgePath .. ")")
-		end
-
-		i = i + 1
-	end
-
-	debugPrint("wheel rows=" .. tostring(wheelPoolSize or i) ..
-		" injected=" .. injected .. " already-present/skipped=" .. skipped)
-
-	-- A freshly injected badge is blank until something hands it a Song, and the only thing
-	-- that does is the "Set" message the wheel dispatches when it rebinds a row -- which has
-	-- usually already happened by the time we get here. So badges fill in on the player's
-	-- first wheel movement rather than appearing immediately.
-	--
-	-- Forcing a rebind by moving the wheel is NOT an option, even though it works:
-	-- MusicWheel::ChangeMusic calls m_soundChangeMusic.Play(), so the nudge fired the
-	-- change-song sound on every single entry to the song wheel. The engine exposes no silent
-	-- rebuild to Lua (ReloadSongList, RebuildWheelItems and SetOpenSection are all C++-only),
-	-- so there is no quiet way to force it. Silence beats immediacy.
-end
-
--- ---------------------------------------------------------------------------------------
 -- Module entry points
 
 -- Everything that's drawn during a song.  ScreenGameplay underlay/default.lua loads this, so that
@@ -742,7 +657,6 @@ local selectMusic = Def.ActorFrame{
 	ModuleCommand=function(self)
 		-- Pick up Golf.ini edits made while the game is running.
 		Golf.ClearCache()
-		injectWheelBadges()
 	end,
 }
 

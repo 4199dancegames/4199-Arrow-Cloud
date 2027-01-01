@@ -204,4 +204,8 @@ for player in ivalues(PlayerNumber) do
 	}
 end
 
+-- The golf par, for packs that have one.  It has to be part of the row from the start: the wheel
+-- only tells a row about its song when that changes.
+af[#af+1] = LoadActor("../../Modules/Golf/ParBadge.lua")
+
 return af

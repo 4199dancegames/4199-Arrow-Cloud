@@ -11,6 +11,7 @@ What this version adds to Arrow Cloud:
 ### Logging in
 
  * **QR login for everyone.** Players can log in to GrooveStats and Arrow Cloud with their phone. No USB drive or saved profile is needed
+ * **A profile without a USB.** Players who scan get their scores, lamps, folder stats, favorites, name and options back every time they play on this cabinet
  * **One scan for both.** Players can link their Arrow Cloud account to their GrooveStats login. After that, scanning the GrooveStats code on this machine logs them in to both
  * **USB drives on the login screen.** A USB with a GrooveStats key logs its player in without scanning. If it has no key, players can save their login to it
  * **Two players.** Each player gets their own QR code, and a second player can join on the login screen
@@ -37,6 +38,7 @@ Play as many songs as fit in a time limit, instead of a set number of songs.
  * It's based on the [20261026 build](https://assets.arrowcloud.dance/theme/ArrowCloudTheme%2020261026.zip) from arrowcloud.dance and is tested on the ITGmania 1.4.0 beta. That build is newer than the source in Arrow Cloud's repo, so it has its own commit here. Our changes sit on top of it, at the top of the commit list
  * Premium Free needs ITGmania 1.4.0 and is off by default. Its settings are in the operator menu, under **Arcade Options**. Prices are for each player and are only charged in Pay mode
  * To log in to Arrow Cloud, press Left + Right at song select and choose **Login / Re-link**. Guests scan once per game, unless they link their accounts
+ * New QR profiles are made when the game starts, so the first start after installing only prepares them. They work from the second start on. Back up the `Save` folder to keep players' scores safe
  * Account links are kept in `Save/ArrowCloudLinks.json`. The Arrow Cloud keys in it are readable, so don't share that file
 
 ## Changelog
@@ -133,11 +135,19 @@ Changes are listed on the day they were added, oldest first.
 
 ### 2027-01-01
 
-- **Subtractive scoring** is now three choices under Mini Indicator: **Subtractive ITG** (white), **Subtractive EX**
-  (blue) and **Subtractive H.EX** (pink). They work whichever score is displayed, and always keep their own color.
-- **Players who log in with a QR code get all of their options back** the next time they play on the same cabinet,
-  including the ones that GrooveStats can't store. They're kept in `Save/QR Players`, without any API keys. If the
-  player has changed their options on another machine since, the ones that GrooveStats stores are taken from there.
+ * Players who log in with a QR code get a profile on this cabinet, which loads by itself when they scan
+    * Their grades, lamps, folder stats, ITL scores, favorites, name entry, last song and options are kept for next time
+    * A USB drive is always used instead, if there is one
+    * The profiles are in `Save/LocalProfiles`, in folders that start with QR. They never contain API keys
+ * Online scores for QR players on the song wheel, in folder stats and as their personal best
+    * Arrow Cloud scores arrive in bulk after logging in, for players who have linked their accounts
+    * GrooveStats scores are added as players browse, and are remembered
+    * Full combos are worked out from the judgments in each score
+ * **Subtractive scoring** is now three choices under Mini Indicator: **Subtractive ITG** (white), **Subtractive EX** (blue) and **Subtractive H.EX** (pink)
+    * They work whichever score is displayed, and always keep their own color
+ * QR players get all of their options back the next time they play, including the ones GrooveStats can't store
+    * They're kept in `Save/QR Players`, without any API keys
+    * If the player has changed their options on another machine since, the ones that GrooveStats stores are taken from there
 
 ## About the original theme
 

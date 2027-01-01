@@ -248,6 +248,7 @@ local LeaderboardRequestProcessor = function(res, args)
 
 	local playerStr = "player"..n
 	local data = JsonDecode(res.body)
+	if data then AddGrooveStatsScore(player, data[playerStr]) end
 
 	-- BoogieStats integration
 	-- Find out whether this chart is ranked on GrooveStats. 

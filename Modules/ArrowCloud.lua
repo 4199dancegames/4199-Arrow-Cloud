@@ -383,7 +383,9 @@ local function getPlayerIndex(player)
   return (player == PLAYER_1) and 0 or 1
 end
 
+-- (A QR player's profile on this machine doesn't count.  Keys are never saved in those.)
 local function getPlayerProfilePath(player)
+  if IsQRProfile(player) then return nil end
   local profilePath = PROFILEMAN:GetProfileDir(getPlayerIndex(player))
   if not profilePath or profilePath == "" then
     return nil

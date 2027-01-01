@@ -1,4 +1,4 @@
--- Remembers the options of players who log in with a GrooveStats QR code and have no profile.
+-- Remembers the options of players who log in with a GrooveStats QR code and have no USB drive.
 --
 -- GrooveStats can store options too, but only the ones on its own list, and only along with a
 -- score that it accepts.  So this machine keeps all of them in a file for each player in the
@@ -83,8 +83,8 @@ end
 SaveQRPlayerOptions = function(player)
 	local pn = ToEnumShortString(player)
 	local login = SL[pn].QRLogin
-	-- Anyone with a profile has their options saved there.
-	if not login or PROFILEMAN:IsPersistentProfile(player) or SL.Global.GameMode == "Casual" then return end
+	-- Anyone with a profile of their own has their options saved there.
+	if not login or (PROFILEMAN:IsPersistentProfile(player) and not IsQRProfile(player)) or SL.Global.GameMode == "Casual" then return end
 	local path = GetPath(player)
 	if not path then return end
 

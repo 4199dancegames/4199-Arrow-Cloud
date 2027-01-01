@@ -120,7 +120,7 @@ ws = NETWORK:WebSocket{
           MESSAGEMAN:Broadcast("SetCreditsText", {pn=pn, username=username})
           scanned[player] = username
           -- Local profiles always keep the login.  For a USB, ask first.
-          if PROFILEMAN:IsPersistentProfile(player) and not HasUSB(player) then
+          if PROFILEMAN:IsPersistentProfile(player) and not HasUSB(player) and not IsQRProfile(player) then
             WriteGrooveStatsIni(player)
           end
           MaybeAsk(player)
@@ -141,6 +141,7 @@ local Finish = function()
   local screen = SCREENMAN:GetTopScreen()
   if finished or screen:IsTransitioning() or Busy() then return end
   finished = true
+  LoadQRProfiles()
   screen:StartTransitioningScreen("SM_GoToNextScreen")
 end
 

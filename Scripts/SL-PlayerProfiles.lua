@@ -297,7 +297,7 @@ LoadProfileCustom = function(profile, dir)
 	end
 
 	if pn and qr_login then
-		RestoreQRLogin(player, qr_login, filecontents == nil)
+		RestoreQRLogin(player, qr_login, filecontents == nil or IsQRProfile(player))
 	end
 	if pn then SL[pn].HasOwnOptions = filecontents ~= nil end
 
@@ -349,7 +349,10 @@ SaveProfileCustom = function(profile, dir)
 
 			-- Don't replace the profile's own API key with one that was only used for this
 			-- game.  (ScreenGrooveStatsLogin saves it if the profile was loaded first.)
-			if not SL[pn].QRLogin then
+			-- Profiles for QR players never contain a key; see SL-QRProfiles.lua
+			if IsQRProfile(player) then
+				SaveOnlineScores(player)
+			elseif not SL[pn].QRLogin then
 				if SL[pn].ApiKey == "" and ReadSavedKey(dir) then
 					-- The profile is new, but someone had already put their key on the USB.
 					-- The engine doesn't load anything from new profiles, so use it from now on.
@@ -438,6 +441,8 @@ end
 
 ParseArrowCloudIni = function(player)
 	if not player then return end
+	-- Profiles for QR players never contain a key; see SL-QRProfiles.lua
+	if IsQRProfile(player) then return "" end
 
 	local profile_slot = {
 		[PLAYER_1] = "ProfileSlot_Player1",
@@ -479,7 +484,7 @@ ParseArrowCloudIni = function(player)
 end
 
 WriteArrowCloudIni = function(player)
-	if not player then return end
+	if not player or IsQRProfile(player) then return end
 	local profile_slot = {
 		[PLAYER_1] = "ProfileSlot_Player1",
 		[PLAYER_2] = "ProfileSlot_Player2"

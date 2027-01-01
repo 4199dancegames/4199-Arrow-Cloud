@@ -159,6 +159,8 @@ local PlayerDefaults = {
 			-- Whether that key came from this machine's saved links; see SL-ArrowCloudLinks.lua
 			self.ArrowCloudLink = false
 			self.ArrowCloudLinkChecked = nil
+			-- Scores from GrooveStats and Arrow Cloud, or nil; see SL-OnlineScores.lua
+			self.OnlineScores = nil
 			self.Favorites = {}
 		end
 	}

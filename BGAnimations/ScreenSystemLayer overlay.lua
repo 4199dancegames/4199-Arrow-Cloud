@@ -677,4 +677,8 @@ t[#t+1] = Def.ActorFrame {
 }
 -- -----------------------------------------------------------------------
 
+t[#t+1] = Def.Actor{
+	InitCommand=function(self) PrepareQRProfiles() end
+}
+
 return t

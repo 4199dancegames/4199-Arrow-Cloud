@@ -82,9 +82,23 @@ return Def.ActorFrame{
 			self:visible(false)
 		end,
 		SetGradeCommand=function(self, param)
+			self.param = param
+			self:playcommand("Show")
+		end,
+		ShowCommand=function(self)
+			local param = self.param
+			if not param then return end
 			self:scaletoclipped(SL_WideScale(5, 6), 31)
 
 			local lamp, tap_count = GetLamp(param.HighScoreList)
+			local online = GetOnlineScoreForWheel(param.PlayerNumber, self:GetParent():GetParent().song)
+			if online then
+				if lamp == nil or online[2] < lamp then
+					lamp, tap_count = online[2], online[3]
+				elseif online[2] == lamp then
+					tap_count = math.min(tap_count, online[3])
+				end
+			end
 			if lamp == nil then
 				self:visible(false)
 				self:GetParent():GetChild("Judge"):playcommand("Hide")

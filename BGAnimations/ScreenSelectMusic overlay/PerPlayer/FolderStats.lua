@@ -27,6 +27,12 @@ local af = Def.ActorFrame{
 	["CurrentSteps"..pn.."ChangedMessageCommand"]=function(self)
 		self:queuecommand("BuildSongLampArray")
 	end,
+	OnlineScoresChangedMessageCommand=function(self)
+		if SL[pn].OnlineScores then
+			currentFolder = ""
+			self:queuecommand("BuildSongLampArray")
+		end
+	end,
 	PlayerJoinedMessageCommand=function(self, params)
 		if #GAMESTATE:GetHumanPlayers() > 1 and player == PLAYER_1 then 
 			self:x(_screen.cx*1.305)
@@ -110,23 +116,16 @@ af2.BuildSongLampArrayCommand=function(self)
 							local stepsdiff = songsteps:GetDifficulty()
 							if difficulty == stepsdiff and stepstype == songsteps:GetStepsType() then
 								countSongs = countSongs + 1
-								HighScoreList = profile:GetHighScoreListIfExists(song,songsteps)
-								if HighScoreList ~= nil then 
-									HighScores = HighScoreList:GetHighScores()
-									-- Get highest score
-									if #HighScores > 0 then
-										local grade = HighScores[1]:GetGrade()
-										if grade ~= "Grade_Failed" then
-											scores["Passes"] = scores["Passes"] + 1
-											if grades[grade] < 4 then
-												if grade == "Grade_Tier01" and HighScores[1]:GetScore() == 0 then
-													scores["Grade_Tier00"] = scores["Grade_Tier00"] + 1
-												else
-													scores[grade] = scores[grade] + 1
-												end
-											end
-										end
-									end
+								local HighScoreList = profile:GetHighScoreListIfExists(song,songsteps)
+								local HighScore = HighScoreList and HighScoreList:GetHighScores()[1]
+								local grade = HighScore and HighScore:GetGrade()
+								if grade == "Grade_Tier01" and HighScore:GetScore() == 0 then grade = "Grade_Tier00" end
+								-- QR players can also have a better score online
+								local online = GetOnlineScore(player, songsteps)
+								if online then grade = GetBetterGrade(grade, GetOnlineGrade(online)) end
+								if grade and grade ~= "Grade_Failed" then
+									scores["Passes"] = scores["Passes"] + 1
+									if scores[grade] then scores[grade] = scores[grade] + 1 end
 								end
 							end
 						end

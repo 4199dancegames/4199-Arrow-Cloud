@@ -121,6 +121,23 @@ grades["Grade_Failed"] = num_tiers + 1
  end
 
 return Def.ActorFrame{
+	-- "SetGrade" doesn't say which song it's for.  "Set" does, and comes right after it.
+	-- Only needed for QR players' online scores; see SL-OnlineScores.lua
+	SetGradeCommand=function(self, params)
+		self.grade_player = params.PlayerNumber
+	end,
+	SetCommand=function(self, params)
+		self.song = params.Song
+		self:playcommand("CheckOnline")
+	end,
+	OnlineScoresChangedMessageCommand=function(self) self:playcommand("CheckOnline") end,
+	CheckOnlineCommand=function(self)
+		if self.grade_player and self.song and SL[ToEnumShortString(self.grade_player)].OnlineScores
+		and PROFILEMAN:IsPersistentProfile(self.grade_player) then
+			self:playcommand("Show")
+		end
+	end,
+
 	LoadActor("GetLamp.lua"),
 	
 	Def.Sprite{
@@ -137,14 +154,24 @@ return Def.ActorFrame{
 		--     NumTimesPlayed (number)
 		--     HighScoreList (as of ITGmania 1.0.1 -- NOTE: can be removed in a future version)
 		SetGradeCommand=function(self, params)
-			if not params.Grade then
+			self.params = params
+			self:playcommand("Show")
+		end,
+		ShowCommand=function(self)
+			local params = self.params
+			if not params then return end
+
+			local grade = params.Grade
+			if grade and IsQuint(params.HighScoreList) then
+				grade = "Grade_Tier00"
+			end
+			local online = GetOnlineScoreForWheel(params.PlayerNumber, self:GetParent().song)
+			if online then
+				grade = GetBetterGrade(grades[grade or ""] and grade or nil, GetOnlineGrade(online))
+			end
+			if not grade then
 				self:visible(false)
 				return
-			end
-	 
-			local grade = params.Grade
-			if IsQuint(params.HighScoreList) then
-				grade = "Grade_Tier00"
 			end
 	 
 			local state = grades[grade]

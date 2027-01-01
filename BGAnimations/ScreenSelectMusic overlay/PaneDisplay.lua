@@ -36,6 +36,15 @@ local GetScoreForPlayer = function(player)
 	return highScore
 end
 
+-- A QR player's best online score, if it's better than their best on this machine
+local GetBetterOnlineScore = function(player)
+	if GAMESTATE:IsCourseMode() then return nil end
+	local online = GetOnlineScore(player, GAMESTATE:GetCurrentSteps(player))
+	local highScore = online and GetScoreForPlayer(player)
+	if online and (not highScore or online[1] > math.floor(highScore:GetPercentDP() * 10000 + 0.0001)) then return online end
+	return nil
+end
+
 -- -----------------------------------------------------------------------
 local SetNameAndScore = function(name, score, nameActor, scoreActor, textColor)
 	if not scoreActor or not nameActor then return end
@@ -96,6 +105,8 @@ local GetScoresRequestProcessor = function(res, params)
 		local worldRecordSet = false
 		local personalRecordSet = false
 		local foundLeaderboard = false
+
+		if data then AddGrooveStatsScore(PlayerNumber[i], data[playerStr]) end
 
 		-- First check to see if the leaderboard even exists.
 		if data and data[playerStr] then
@@ -426,6 +437,14 @@ for player in ivalues(PlayerNumber) do
 		end
 	end
 
+	-- In "Pane" mode, GetScoresRequestProcessor() does this.
+	af2.OnlineScoresChangedMessageCommand=function(self)
+		if ThemePrefs.Get("MusicWheelGS") ~= "Pane" then
+			self:GetChild("PlayerHighScoreName"):playcommand("SetDefault")
+			self:GetChild("PlayerHighScore"):playcommand("SetDefault")
+		end
+	end
+
 	af2.HideCommand=function(self) self:visible(false) end
 
 	af2.OnCommand=function(self)                                    self:playcommand("Set") end
@@ -583,7 +602,9 @@ for player in ivalues(PlayerNumber) do
 		end,
 		SetDefaultCommand=function(self)
 			local playerScore = GetScoreForPlayer(player)
-			self:settext(playerScore and playerScore:GetName() or "----"):diffuse(Color.Black)
+			local name = playerScore and playerScore:GetName() or "----"
+			if GetBetterOnlineScore(player) then name = SL[pn].GrooveStatsUsername:sub(1, 4):upper() end
+			self:settext(name):diffuse(Color.Black)
 			DiffuseEmojis(self:ClearAttributes())
 		end
 	}
@@ -607,7 +628,10 @@ for player in ivalues(PlayerNumber) do
 		end,
 		SetDefaultCommand=function(self)
 			local playerScore = GetScoreForPlayer(player)
-			if playerScore ~= nil then
+			local online = GetBetterOnlineScore(player)
+			if online then
+				self:settext(("%.2f%%"):format(online[1]/100)):diffuse(Color.Black)
+			elseif playerScore ~= nil then
 				self:settext(FormatPercentScore(playerScore:GetPercentDP())):diffuse(Color.Black)
 			else
 				self:settext("??.??%"):diffuse(Color.Black)

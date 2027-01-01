@@ -132,6 +132,11 @@ local PruneSongsFromGroup = function(group)
 	return songs, index
 end
 
+-- whether a song has a chart that's easy enough, etc.
+local IsSuitable = function(song)
+	return FindInTable(song, (PruneSongsFromGroup(song:GetGroupName()))) ~= nil
+end
+
 ---------------------------------------------------------------------------
 -- parse ./Other/CasualMode-Groups.txt to find which groups will appear in SSMCasual
 -- returns an indexed table of group names as strings
@@ -173,11 +178,6 @@ local GetDefaultSong = function(groups)
 	local path = THEME:GetCurrentThemeDirectory() .. "Other/CasualMode-DefaultSong.txt"
 	local preliminary_songs = GetFileContents(path)
 
-	-- the file was empty or doesn't exist, return the first song in the first group
-	if preliminary_songs == nil or #preliminary_songs == 0 then
-		return SONGMAN:GetSongsInGroup(groups[1])[1]
-	end
-
 	-- verify that the song(s) specified actually exist
 	local songs = {}
 	for prelim_song in ivalues(preliminary_songs) do
@@ -196,16 +196,19 @@ local GetDefaultSong = function(groups)
 	-- if multiple valid songs were found, randomly select and return one
 	if #songs >= 2 then
 		local song = SONGMAN:FindSong( songs[math.random(1, #songs)] )
-		if song then return song end
+		if song and IsSuitable(song) then return song end
 
 	-- if DefaultSong.txt only contained one song, return that
 	elseif #songs == 1 then
 		local song = SONGMAN:FindSong( songs[1] )
-		if song then return song end
+		if song and IsSuitable(song) then return song end
 	end
 
-	-- fall back on first valid song from first valid group if needed
-	return PruneSongsFromGroup( groups[1] )[1]
+	-- fall back on the first valid song
+	for group in ivalues(groups) do
+		local song = PruneSongsFromGroup(group)[1]
+		if song then return song end
+	end
 end
 
 
@@ -321,8 +324,12 @@ end
 
 -- there will be a current_song if we're on stage 2 or later
 -- if no current_song, check ./Other/CasualMode-DefaultSong.txt
-if current_song == nil then
+-- The current song can also be one from ITG mode, without a chart that's easy enough.  If the
+-- MenuTimer ran out on that, the game would start it without a chart, and crash.
+if current_song == nil or not IsSuitable(current_song) then
 	current_song = GetDefaultSong(groups)
+	-- as above; only possible if every song is locked
+	if current_song == nil then return nil end
 	GAMESTATE:SetCurrentSong(current_song)
 end
 

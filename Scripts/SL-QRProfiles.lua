@@ -45,13 +45,15 @@ local ReadProfiles = function()
 	table.sort(ids)
 	for id in ivalues(ids) do
 		if id:match("^QR%d+$") then
-			local owner = (ReadFile(root .. id .. "/" .. marker) or ""):match("^%x+")
-			if owner and #owner == 64 then
-				owners[owner] = owners[owner] or id
-			elseif not FILEMAN:DoesFileExist(root .. id .. "/Stats.xml") then
-				-- (one that has been played on but doesn't say whose it is isn't given to anyone)
+			-- Don't look at which other files there are.  Casual mode makes the engine save every
+			-- local profile, including the blank ones.
+			local text = ReadFile(root .. id .. "/" .. marker)
+			if text == nil then
 				spare[#spare+1] = id
+			elseif text:match("^%x+$") and #text == 64 then
+				owners[text] = owners[text] or id
 			end
+			-- (if it's damaged, it belongs to someone, but there's no telling who)
 		end
 	end
 end
@@ -59,17 +61,14 @@ end
 -- Called when the game starts.  New blank profiles can be used from the next start.
 PrepareQRProfiles = function()
 	ReadProfiles()
-	local highest, on_disk = 0, 0
+	local highest = 0
 	for name in ivalues(FILEMAN:GetDirListing(root .. "QR*", true, false)) do
 		local number = tonumber(name:match("^QR(%d+)$") or "")
 		if number then
 			highest = math.max(highest, number)
-			on_disk = on_disk + 1
 		end
 	end
-	local num_owned = 0
-	for _ in pairs(owners) do num_owned = num_owned + 1 end
-	for i=1, num_spare - (on_disk - num_owned) do
+	for i=1, num_spare - #spare do
 		local id = ("QR%04d"):format(highest + i)
 		WriteFile(root .. id .. "/Editable.ini", ("[Editable]\nDisplayName=%s\nLastUsedHighScoreName=\n"):format(id))
 	end

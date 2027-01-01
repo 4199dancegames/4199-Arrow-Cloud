@@ -4,6 +4,18 @@ local mods = SL[pn].ActiveModifiers
 
 if mods.MiniIndicator == "None" then return end
 
+-- Subtractive scoring comes in three kinds, which don't depend on which score is displayed.
+-- Each always has the color that its score has elsewhere.
+local subtractive = ({
+	SubtractiveITG = { color=Color.White },
+	SubtractiveEX  = { color=color("#21CCE8"), ex=true },
+	SubtractiveHEX = { color=color("#FF00CC"), ex=true, hard=true },
+})[mods.MiniIndicator]
+
+-- whether to go by the EX judgments (ExCountsChanged) or the normal ones (Judgment)
+local use_ex = mods.ShowExScore
+if subtractive then use_ex = subtractive.ex or false end
+
 -- don't allow SubtractiveScoring to appear in Casual gamemode via profile settings
 if SL.Global.GameMode == "Casual" then return end
 
@@ -76,15 +88,24 @@ local GetPossibleExScore = function(counts)
 	return possible_ex_score, possible_total
 end
 
+-- The same for the H.EX score, which counts the Fantastics separately
+local GetPossibleHardExPoints = function(counts)
+	local best_counts = { W010=0, Held=(counts.Held or 0) + (counts.LetGo or 0), HitMine=0 }
+	for key in ivalues({ "W010", "W110", "W2", "W3", "W4", "W5", "Miss" }) do
+		best_counts.W010 = best_counts.W010 + (counts[key] or 0)
+	end
+	local _, points = CalculateHardExScore(player, best_counts)
+	return points
+end
+
 -- -----------------------------------------------------------------------
 
 -- the BitmapText actor
 local bmt = LoadFont(font)
+bmt.Name = "MiniIndicator"
 
 bmt.InitCommand=function(self)
-	if mods.MiniIndicatorColor == "Default" and mods.MiniIndicator == "SubtractiveScoring" then
-		-- Same as the scores elsewhere: white is ITG, blue is EX.
-		self:diffuse(mods.ShowExScore and color("#21CCE8") or Color.White)
+	if subtractive then self:diffuse(subtractive.color)
 	elseif mods.MiniIndicatorColor == "Default"  then self:diffuse(color("#ff55cc"))
 	elseif mods.MiniIndicatorColor == "Red" then self:diffuse(Color.Red)
 	elseif mods.MiniIndicatorColor == "Blue" then self:diffuse(Color.Blue)
@@ -111,7 +132,7 @@ bmt.InitCommand=function(self)
 end
 
 bmt.JudgmentMessageCommand=function(self, params)
-	if player == params.Player and not mods.ShowExScore and (mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata)) then
+	if player == params.Player and not use_ex and (mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata)) then
 		tns = ToEnumShortString(params.TapNoteScore)
 		hns = params.HoldNoteScore and ToEnumShortString(params.HoldNoteScore)
 		self:queuecommand("SetScore")
@@ -120,17 +141,23 @@ end
 
 
 bmt.ExCountsChangedMessageCommand=function(self, params)
-	if player == params.Player and mods.ShowExScore  and (mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata)) then
+	if player == params.Player and use_ex and (mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata)) then
 		local possible_ex_score, current_possible = GetPossibleExScore(params.ExCounts)
 
 		local total_possible = params.actual_possible
 		local current_points = params.actual_points
 
+		if subtractive and subtractive.hard then
+			local _
+			current_possible = GetPossibleHardExPoints(params.ExCounts)
+			_, current_points, total_possible = CalculateHardExScore(player, params.ExCounts)
+		end
+
 		local dp_lost = current_possible - current_points
 		
 		local score = 100-math.floor((total_possible-dp_lost)/total_possible*10000)/100
 		
-		if mods.MiniIndicator == "SubtractiveScoring" then
+		if subtractive then
 			self:settext( ("-%.2f%%"):format(score) )
 		elseif mods.MiniIndicator == "PredictiveScoring" then
 			if mods.MiniIndicatorColor == "Default" then
@@ -250,7 +277,7 @@ bmt.SetScoreCommand=function(self, params)
 
 	-- if this is an undesirable judgment AND we can still count up AND it's not a dropped hold
 	if tns == undesirable_judgment
-	and mods.MiniIndicator == "SubtractiveScoring"
+	and subtractive
 	and not received_judgment_lower_than_desired
 	and undesirable_judgment_count < 10
 	and (hns ~= "LetGo") then
@@ -286,7 +313,7 @@ bmt.SetScoreCommand=function(self, params)
 
 		if mods.TargetScore ~= "Ghost Data" or (mods.TargetScore == "Ghost Data" and not ghostdata) then
 			-- specify percent away from 100%
-			if mods.MiniIndicator == "SubtractiveScoring" then
+			if subtractive then
 				self:settext( ("-%.2f%%"):format(100-score) )
 			elseif mods.MiniIndicator == "PredictiveScoring" then
 				if mods.MiniIndicatorColor == "Default" then

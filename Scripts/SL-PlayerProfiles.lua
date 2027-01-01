@@ -173,15 +173,82 @@ end
 -- ScreenProfileLoad, or when a USB drive is detected late in ScreenSelectMusic).
 -- Loading a profile resets SL[pn], so use this to put the QR login back afterwards.
 -- It only lasts for the current game; it isn't written to the profile being loaded.
--- The options from GrooveStats are only used if the profile has none of its own.
+-- The options from GrooveStats and this machine are only used if the profile has none of its own.
 local RestoreQRLogin = function(player, login, use_options)
 	local pn = ToEnumShortString(player)
 	SL[pn].QRLogin = login
 	SL[pn].ApiKey = login.ApiKey
 	SL[pn].GrooveStatsUsername = login.Username
 	SL[pn].IsPadPlayer = true
-	if use_options and login.PlayerOptions then
-		SetPlayerOptionsJsonFromGroovestats(player, login.PlayerOptions)
+	if use_options then
+		ApplyQRPlayerOptions(player, login.PlayerOptions)
+	end
+end
+
+
+-- Everything that gets saved for a player, as a table that IniFile can write
+GetSavableModifiers = function(player)
+	local pn = ToEnumShortString(player)
+	local output = {}
+	for k,v in pairs(SL[pn].ActiveModifiers) do
+		if permitted_profile_settings[k] and type(v)==permitted_profile_settings[k] then
+			output[k] = v
+		end
+	end
+
+	-- these values are saved outside the SL[pn].ActiveModifiers tables
+	-- and thus won't be handled in the loop above
+	output.PlayerOptionsString = SL[pn].PlayerOptionsString
+	return output
+end
+
+-- The opposite: use what was saved, leaving out anything that's no longer valid
+ApplySavedModifiers = function(player, filecontents)
+	local pn = ToEnumShortString(player)
+
+	-- for each key/value pair read in from the player's profile
+	for k,v in pairs(filecontents) do
+		-- ensure that the key has a corresponding key in permitted_profile_settings
+		if permitted_profile_settings[k]
+		--  ensure that the datatype of the value matches the datatype specified in permitted_profile_settings
+		and type(v)==permitted_profile_settings[k] then
+			-- if the datatype is string and this key corresponds with an OptionRow in ScreenPlayerOptions
+			-- ensure that the string read in from the player's profile
+			-- is a valid value (or choice) for the corresponding OptionRow
+			if type(v) == "string" and CustomOptionRow(k) and FindInTable(v, CustomOptionRow(k).Values or CustomOptionRow(k).Choices)
+			or type(v) ~= "string" then
+				SL[pn].ActiveModifiers[k] = v
+			end
+
+			-- special-case PlayerOptionsString for now
+			-- it is saved to and read from profile as a string, but doesn't have a corresponding
+			-- OptionRow in ScreenPlayerOptions, so it will fail validation above
+			-- we want engine-defined mods (e.g. dizzy) to be applied as well, not just SL-defined mods
+			if k=="PlayerOptionsString" and type(v)=="string" then
+				-- v here is the comma-delimited set of modifiers the engine's PlayerOptions interface understands
+
+				-- use the engine's SetPlayerOptions() method to set a whole bunch of mods in the engine all at once
+				GAMESTATE:GetPlayerState(player):SetPlayerOptions("ModsLevel_Preferred", v)
+				-- Special case timing windows as they're not controllable in SL.
+				GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):ResetDisabledTimingWindows()
+
+				-- However! It's quite likely that a FailType mod could be in that^ string, meaning a player could
+				-- have their own setting for FailType saved to their profile.  I think it makes more sense to let
+				-- machine operators specify a default FailType at a global/machine level, so use this opportunity to
+				-- use the PlayerOptions interface to set FailSetting() using the default FailType setting from
+				-- the operator menu's Advanced Options
+				GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):FailSetting( GetDefaultFailType() )
+
+				-- Finally extract out the PlayerOptionsString by the fetching it from the engine
+				-- Update the SL table so that this PlayerOptionsString value is easily accessible throughout the theme
+				SL[pn].PlayerOptionsString = GAMESTATE:GetPlayerState(player):GetPlayerOptionsString("ModsLevel_Preferred")
+			end
+		end
+	end
+
+	-- There used to be one kind of subtractive scoring, which followed the displayed score.
+	if filecontents.MiniIndicator == "SubtractiveScoring" then
+		SL[pn].ActiveModifiers.MiniIndicator = SL[pn].ActiveModifiers.ShowExScore and "SubtractiveEX" or "SubtractiveITG"
 	end
 end
 
@@ -226,45 +293,7 @@ LoadProfileCustom = function(profile, dir)
 	if pn and FILEMAN:DoesFileExist(path) then
 		filecontents = IniFile.ReadFile(path)[theme_name] or {}
 
-		-- for each key/value pair read in from the player's profile
-		for k,v in pairs(filecontents) do
-			-- ensure that the key has a corresponding key in permitted_profile_settings
-			if permitted_profile_settings[k]
-			--  ensure that the datatype of the value matches the datatype specified in permitted_profile_settings
-			and type(v)==permitted_profile_settings[k] then
-				-- if the datatype is string and this key corresponds with an OptionRow in ScreenPlayerOptions
-				-- ensure that the string read in from the player's profile
-				-- is a valid value (or choice) for the corresponding OptionRow
-				if type(v) == "string" and CustomOptionRow(k) and FindInTable(v, CustomOptionRow(k).Values or CustomOptionRow(k).Choices)
-				or type(v) ~= "string" then
-					SL[pn].ActiveModifiers[k] = v
-				end
-
-				-- special-case PlayerOptionsString for now
-				-- it is saved to and read from profile as a string, but doesn't have a corresponding
-				-- OptionRow in ScreenPlayerOptions, so it will fail validation above
-				-- we want engine-defined mods (e.g. dizzy) to be applied as well, not just SL-defined mods
-				if k=="PlayerOptionsString" and type(v)=="string" then
-					-- v here is the comma-delimited set of modifiers the engine's PlayerOptions interface understands
-
-					-- use the engine's SetPlayerOptions() method to set a whole bunch of mods in the engine all at once
-					GAMESTATE:GetPlayerState(player):SetPlayerOptions("ModsLevel_Preferred", v)
-					-- Special case timing windows as they're not controllable in SL.
-					GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):ResetDisabledTimingWindows()
-
-					-- However! It's quite likely that a FailType mod could be in that^ string, meaning a player could
-					-- have their own setting for FailType saved to their profile.  I think it makes more sense to let
-					-- machine operators specify a default FailType at a global/machine level, so use this opportunity to
-					-- use the PlayerOptions interface to set FailSetting() using the default FailType setting from
-					-- the operator menu's Advanced Options
-					GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):FailSetting( GetDefaultFailType() )
-
-					-- Finally extract out the PlayerOptionsString by the fetching it from the engine
-					-- Update the SL table so that this PlayerOptionsString value is easily accessible throughout the theme
-					SL[pn].PlayerOptionsString = GAMESTATE:GetPlayerState(player):GetPlayerOptionsString("ModsLevel_Preferred")
-				end
-			end
-		end
+		ApplySavedModifiers(player, filecontents)
 	end
 
 	if pn and qr_login then
@@ -316,18 +345,7 @@ SaveProfileCustom = function(profile, dir)
 	for player in ivalues( GAMESTATE:GetHumanPlayers() ) do
 		if profile == PROFILEMAN:GetProfile(player) then
 			local pn = ToEnumShortString(player)
-			local output = {}
-			for k,v in pairs(SL[pn].ActiveModifiers) do
-				if permitted_profile_settings[k] and type(v)==permitted_profile_settings[k] then
-					output[k] = v
-				end
-			end
-
-			-- these values are saved outside the SL[pn].ActiveModifiers tables
-			-- and thus won't be handled in the loop above
-			output.PlayerOptionsString = SL[pn].PlayerOptionsString
-
-			IniFile.WriteFile( path, {[theme_name]=output} )
+			IniFile.WriteFile( path, {[theme_name]=GetSavableModifiers(player)} )
 
 			-- Don't replace the profile's own API key with one that was only used for this
 			-- game.  (ScreenGrooveStatsLogin saves it if the profile was loaded first.)

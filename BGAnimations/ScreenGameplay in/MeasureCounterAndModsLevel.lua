@@ -7,6 +7,8 @@ return function(SongNumberInCourse)
 		-- the old-school (ie. ITG) way of GAMESTATE:ApplyGameCommand()
 		local pn = ToEnumShortString(player)
 		SL[pn].PlayerOptionsString = GAMESTATE:GetPlayerState(player):GetPlayerOptionsString("ModsLevel_Preferred")
+		-- QR players have no profile to save their options in, so this machine remembers them.
+		SaveQRPlayerOptions(player)
 
 		-- Check if MeasureCounter are turned on.
 		-- We may need to parse the chart

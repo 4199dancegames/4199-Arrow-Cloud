@@ -131,6 +131,14 @@ Changes are listed on the day they were added, oldest first.
     * With the default color, it's white for the ITG score and blue for the EX score, like the scores elsewhere
  * The cabinet's small, regular lag spikes came from ITGmania looking for new controllers every 500 frames. The theme can't change that, so the cabinet uses [its own build of ITGmania](https://github.com/4199dancegames/itgmania/tree/chq-arcade) without that check
 
+### 2027-01-01
+
+- **Subtractive scoring** is now three choices under Mini Indicator: **Subtractive ITG** (white), **Subtractive EX**
+  (blue) and **Subtractive H.EX** (pink). They work whichever score is displayed, and always keep their own color.
+- **Players who log in with a QR code get all of their options back** the next time they play on the same cabinet,
+  including the ones that GrooveStats can't store. They're kept in `Save/QR Players`, without any API keys. If the
+  player has changed their options on another machine since, the ones that GrooveStats stores are taken from there.
+
 ## About the original theme
 
 The rest of this readme comes from Arrow Cloud.

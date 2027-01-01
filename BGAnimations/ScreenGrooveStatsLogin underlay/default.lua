@@ -102,10 +102,6 @@ ws = NETWORK:WebSocket{
           -- A login on the player's USB is used instead of a scanned one.
           if SL[pn].HasOwnApiKey and HasUSB(player) then return end
 
-          if data.playerOptions and not SL[pn].HasOwnOptions then
-            SetPlayerOptionsJsonFromGroovestats(player, data.playerOptions)
-          end
-
           SL[pn].ApiKey = apiKey
           SL[pn].GrooveStatsUsername = username
           -- If they're QR code logging in, let's assume they're a pad player.
@@ -117,6 +113,9 @@ ws = NETWORK:WebSocket{
             Username = username,
             PlayerOptions = data.playerOptions,
           }
+          if not SL[pn].HasOwnOptions then
+            ApplyQRPlayerOptions(player, data.playerOptions)
+          end
           ApplyArrowCloudLink(player)
           MESSAGEMAN:Broadcast("SetCreditsText", {pn=pn, username=username})
           scanned[player] = username

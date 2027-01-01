@@ -51,11 +51,13 @@ local SaveLinks = function(links)
 	return WriteFile(path, JsonEncode({Links=links}))
 end
 
-local Fingerprint = function(player)
+-- Identifies a player who's logged in to GrooveStats without storing their key
+GrooveStatsFingerprint = function(player)
 	local key = SL[ToEnumShortString(player)].ApiKey
 	if not key or key == "" then return nil end
 	return (BinaryToHex(CRYPTMAN:SHA256String(key)))
 end
+local Fingerprint = GrooveStatsFingerprint
 
 -- -----------------------------------------------------------------------
 

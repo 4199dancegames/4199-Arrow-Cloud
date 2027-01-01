@@ -638,7 +638,7 @@ local Overrides = {
 	},
 	-------------------------------------------------------------------------
 	MiniIndicator = {
-		Values = { "None", "SubtractiveScoring", "PredictiveScoring", "PaceScoring", "RivalScoring", "Pacemaker", "StreamProg" },
+		Values = { "None", "SubtractiveITG", "SubtractiveEX", "SubtractiveHEX", "PredictiveScoring", "PaceScoring", "RivalScoring", "Pacemaker", "StreamProg" },
 	},
 	-------------------------------------------------------------------------
 	MiniIndicatorColor = {

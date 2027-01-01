@@ -1088,6 +1088,11 @@ CreateGrooveStatsPlayerOptionKeys = function()
 	}
 end
 
+-- Is this MiniIndicator one of the kinds of subtractive scoring?
+IsSubtractive = function(indicator)
+	return indicator == "SubtractiveITG" or indicator == "SubtractiveEX" or indicator == "SubtractiveHEX"
+end
+
 -- Returns the stringified JSON blob for the specified players options.
 GetPlayerOptionsJsonForGrooveStats = function(player)
 	local options = {}
@@ -1167,9 +1172,9 @@ GetPlayerOptionsJsonForGrooveStats = function(player)
 	MaybeSetOption(options, "BackgroundFilter", backgroundFilter, "number")
 	MaybeSetOption(options, "HideLookahead", hideLookahead, "number")
 
-	-- This theme replaced SubtractiveScoring with one of the choices of MiniIndicator.
+	-- This theme replaced SubtractiveScoring with some of the choices of MiniIndicator.
 	-- GrooveStats only knows about the former.
-	MaybeSetOption(options, "SubtractiveScoring", SL[pn].ActiveModifiers.MiniIndicator == "SubtractiveScoring", "boolean")
+	MaybeSetOption(options, "SubtractiveScoring", IsSubtractive(SL[pn].ActiveModifiers.MiniIndicator), "boolean")
 
 	MaybeSetOption(options, "Cover", hasCover, "boolean")
 	MaybeSetOption(options, "NoMines", hasNoMines, "boolean")
@@ -1225,11 +1230,6 @@ SetPlayerOptionsJsonFromGroovestats = function(player, jsonStr)
 			end
 		end
 
-		-- See GetPlayerOptionsJsonForGrooveStats.
-		if key == "SubtractiveScoring" and value == true then
-			SL[pn].ActiveModifiers.MiniIndicator = "SubtractiveScoring"
-		end
-
 		-- And then explicitly check for the player options
 		if key == "Cover" and value == true then
 			playerOptionsTable[#playerOptionsTable + 1] = "Cover"
@@ -1244,6 +1244,15 @@ SetPlayerOptionsJsonFromGroovestats = function(player, jsonStr)
 				playerOptionsTable[#playerOptionsTable + 1] = keyData.Map[value]
 			end
 		end
+	end
+
+	-- See GetPlayerOptionsJsonForGrooveStats.  GrooveStats doesn't know which kind it is, so keep
+	-- the player's kind if this machine remembers it, and otherwise match the displayed score.
+	local is_subtractive = IsSubtractive(SL[pn].ActiveModifiers.MiniIndicator)
+	if options.SubtractiveScoring == true and not is_subtractive then
+		SL[pn].ActiveModifiers.MiniIndicator = SL[pn].ActiveModifiers.ShowExScore and "SubtractiveEX" or "SubtractiveITG"
+	elseif options.SubtractiveScoring == false and is_subtractive then
+		SL[pn].ActiveModifiers.MiniIndicator = "None"
 	end
 
 	-- Also add in the SpeedMod and Mini options for player options.

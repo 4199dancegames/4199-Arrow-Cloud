@@ -143,6 +143,7 @@ Changes are listed on the day they were added, oldest first.
     * Arrow Cloud scores arrive in bulk after logging in, for players who have linked their accounts
     * GrooveStats scores are added as players browse, and are remembered
     * Full combos are worked out from the judgments in each score
+ * The QR login screen now says "Logged in via USB" when a USB drive has a GrooveStats login
  * Fixed a crash when a player changed to Casual with a hard song highlighted, and then let the timer run out
  * **Subtractive scoring** is now three choices under Mini Indicator: **Subtractive ITG** (white), **Subtractive EX** (blue) and **Subtractive H.EX** (pink)
     * They work whichever score is displayed, and always keep their own color

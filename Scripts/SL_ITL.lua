@@ -492,11 +492,9 @@ UpdateItlExScore = function(player, hash, exscore, chartName)
 			CalculateITLSongRanks(player)
 			WriteItlFile(player)
 			
-			-- jitter the songwheel
-			local screen = SCREENMAN:GetTopScreen()
-			screen:GetMusicWheel():Move(1)
-			screen:GetMusicWheel():Move(-1)
-			screen:GetMusicWheel():Move(0)
+			-- Show it on the music wheel.  Moving the wheel back and forth doesn't redraw the rows,
+			-- and would interrupt a player who is scrolling.
+			MESSAGEMAN:Broadcast("ItlScoresChanged")
 		end
 	end
 end

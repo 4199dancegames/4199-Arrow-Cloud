@@ -98,7 +98,10 @@ for player in ivalues(PlayerNumber) do
 		-- PlayerUnjoinedMessageCommand=function(self)
 		-- 	--self:visible(GAMESTATE:IsPlayerEnabled(player))
 		-- end,
+		-- A score from GrooveStats arrived while this row was already showing.
+		ItlScoresChangedMessageCommand=function(self) self:playcommand("Set", { Song=self.song }) end,
 		SetCommand=function(self, params)
+			self.song = params.Song
 			-- Only display EX score if a profile is found for an enabled player.
 			-- in 1 player mode, it will show the details for the opposite player
 			local otherplayer = player == PLAYER_1 and PLAYER_2 or PLAYER_1
@@ -160,7 +163,10 @@ for player in ivalues(PlayerNumber) do
 		PlayerUnjoinedMessageCommand=function(self)
 			self:visible(GAMESTATE:IsPlayerEnabled(player))
 		end,
+		-- A score from GrooveStats arrived while this row was already showing.
+		ItlScoresChangedMessageCommand=function(self) self:playcommand("Set", { Song=self.song }) end,
 		SetCommand=function(self, params)
+			self.song = params.Song
 			-- Only display EX score if a profile is found for an enabled player.
 			if not GAMESTATE:IsPlayerEnabled(player) or not PROFILEMAN:IsPersistentProfile(player) then
 				self:visible(false)

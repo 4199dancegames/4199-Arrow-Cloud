@@ -150,6 +150,7 @@ Changes are listed on the day they were added, oldest first.
  * QR players get all of their options back the next time they play, including the ones GrooveStats can't store
     * They're kept in `Save/QR Players`, without any API keys
     * If the player has changed their options on another machine since, the ones that GrooveStats stores are taken from there
+ * ITL points, EX score and rank show on the song wheel as soon as a score arrives from GrooveStats. They used to stay blank until you scrolled away and back
 
 ## About the original theme
 
